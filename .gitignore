@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+.ipynb_checkpoints/
+
+# Spyder
+.spyproject/
+
+# Figures / outputs
+figures/
+*.png
+*.jpg
+*.pdf
+
+# Anaconda / environments
+*.conda
+*.env
