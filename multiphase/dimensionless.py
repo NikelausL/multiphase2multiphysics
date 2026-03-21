@@ -20,7 +20,7 @@ DIMENSIONLESS_META = {
         "keyword": "Advection$>$Conduction",
         "keyword_loc": 1.7,
         "z_order": 1,
-        "formula": lambda ts: ts["t_cond_cold"] / ts["t_adv_hot"]
+        "formula": lambda ts: ts["t_cond_cold"] / ts["t_sh_hot"]
     },
 
     "Pe_mix": {

@@ -3,7 +3,15 @@ import matplotlib.pyplot as plt
 from .physics import constants as cst
 from matplotlib.colors import LinearSegmentedColormap
 import matplotlib.patheffects as pe
-plt.style.use('presentation.mplstyle')
+from importlib.resources import files
+
+def _apply_style():
+    try:
+        style_path = files("multiphase") / "presentation.mplstyle"
+        plt.style.use(style_path)
+    except Exception:
+        # fallback if something goes wrong
+        plt.style.use("default")
 
 def _fade_cmap(color,direction):
     if direction==1:

@@ -1,4 +1,5 @@
 import numpy as np
+import sys
 from multiphase import ModelConfig, MultiphaseModel
 from multiphase.plotting import plot_map
 

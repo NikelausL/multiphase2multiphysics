@@ -1,5 +1,5 @@
 import numpy as np
-import constants as cst
+from . import constants as cst
 
 def ntot(nH,X,x_ion):
     nHe = (1 - X) * nH / 4 / X

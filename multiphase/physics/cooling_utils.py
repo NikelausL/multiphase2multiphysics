@@ -1,21 +1,25 @@
 import numpy as np
-from numpy import genfromtxt
 from scipy.interpolate import RegularGridInterpolator
+from importlib.resources import files
 
-def load_coolrates_net(): #
-    path_datas = r"./cooling_dat/"
-    T_file = path_datas+ "npCoolHeat_Cloudy_logT.dat"
-    T_map = genfromtxt(T_file, delimiter=',')
+def load_cooling_table(filename):
+    data_path = files("multiphase.cooling_dat") / filename
+    return np.genfromtxt(data_path, delimiter=',')
+
+
+def load_coolrates_net(): 
+    T_file = r"npCoolHeat_Cloudy_logT.dat"
+    T_map = load_cooling_table(T_file)
     
-    d_file = path_datas+ "npCoolHeat_Cloudy_logd.dat"
-    d_map = genfromtxt(d_file, delimiter=',')
+    d_file = r"npCoolHeat_Cloudy_logd.dat"
+    d_map = load_cooling_table(d_file)
     
     Lnets = np.empty((2,np.size(d_map[:,0]),np.size(d_map[0,:])))
     
-    Z01_file = path_datas+ "npCoolHeat_Cloudy_Z10.dat"
-    Lnets[0,:,:] = genfromtxt(Z01_file, delimiter=',')
-    Z015_file = path_datas+ "npCoolHeat_Cloudy_Z15.dat"
-    Lnets[1,:,:] = genfromtxt(Z015_file, delimiter=',')
+    Z01_file = r"npCoolHeat_Cloudy_Z10.dat"
+    Lnets[0,:,:] =  load_cooling_table(Z01_file)
+    Z015_file = r"npCoolHeat_Cloudy_Z15.dat"
+    Lnets[1,:,:] =  load_cooling_table(Z015_file)
     
     L_net ={}
     L_net["dens"] =d_map
