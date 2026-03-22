@@ -99,6 +99,6 @@ class MultiphaseModel:
         # -------------------------------------------------
         # Compute dimensionless numbers
         # -------------------------------------------------
-        dim = compute_dimensionless(times_cales, dim_to_plot=self.cfg.dim_to_plot)
+        dim = compute_dimensionless(times_cales,self.cfg)
 
         return grid, L_c, dim

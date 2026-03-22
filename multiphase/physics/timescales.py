@@ -249,8 +249,6 @@ def t_cool(n, nH, T, m0):
         Lnet_mix[:, i] = -Lnet_mix[:, i] * n[:,i]**2 #/ (nH[:,i]**2)
 
     e_0 = T * n * cst.kb_cgs / (cst.gamma_cgs - 1.)
-    
-    print(rf't_cool= {np.mean(e_0 / Lnet_mix)}')
     return e_0 / Lnet_mix
 
 # ========================================================================================
@@ -303,7 +301,6 @@ def t_heat_pp(n, T, cfg):
     Q_had = 4.9*cst.mpion_cgs * (cst.c_light_cgs**3) * n * n_cr * H *sigma_pp(E) * gamma_N
     e_0 = T * n * cst.kb_cgs / (cst.gamma_cgs - 1.)
     
-    print(rf't_pp_heat= {np.mean(e_0 / Q_had)}')
     return e_0 / Q_had
 
 @register_timescale("t_heat_stream", phases=("cold","mix",))
@@ -332,7 +329,6 @@ def t_heat_stream(n, T, phase_name, L_c, B, cfg):
     Q_stream = 5.2e-28 * (E/cst.eV_cgs) * n_cr * (B/1e-6) * ((n/1e-2)**-0.5) / (L_c_here/cst.kpc_cgs)
 
     e_0 = T * n * cst.kb_cgs / (cst.gamma_cgs - 1.)
-    print(rf't_stream= {np.mean(e_0 / Q_stream)}')
     return e_0 / Q_stream
 
 
@@ -363,6 +359,5 @@ def t_heat_coulomb(n, T, cfg):
     Q_Coulomb = 3.1*1e-7 * n* (Beta**2) / (Beta**3 +(1.1*Beta_e)**3)* cst.eV_cgs * n_cr
     
     e_0 = T * n * cst.kb_cgs / (cst.gamma_cgs - 1.)
-    print(rf't_coul= {np.mean(e_0 / Q_Coulomb)}')
     return e_0 / Q_Coulomb
 

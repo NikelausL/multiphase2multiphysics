@@ -57,12 +57,14 @@ def plot_map(grid, L_c, dim, cfg,  *, plot_structure=True):
     i_label_loc = 0
     for key in dim_to_plot:
 
+        dim_meta = dim['meta'][key]        
+        
         Z = np.log10(dim['value'][key])
-        Z_lim = np.log10(dim['lim'][key])
-        Z_low = Z_lim - 1.1*dim['contour_dir'][key]
+        Z_lim = np.log10(dim_meta.lim)
+        Z_low = Z_lim - 1.1*dim_meta.contour_dir
 
-        color = dim['colors'][key]
-        cmap = _fade_cmap(color,dim['contour_dir'][key])
+        color = dim_meta.color
+        cmap = _fade_cmap(color,dim_meta.contour_dir)
 
         # ---- Gradient region
         ax.contourf(
@@ -71,7 +73,7 @@ def plot_map(grid, L_c, dim, cfg,  *, plot_structure=True):
             cmap=cmap,
             alpha=0.5,
             antialiased=True,
-            z_order=dim['z_order'][key]
+            #z_order=dim['z_order'][key]
         )
 
         # ---- Contour line at limit
@@ -99,9 +101,9 @@ def plot_map(grid, L_c, dim, cfg,  *, plot_structure=True):
                 x_label, y_label = seg[idx]
             
                 if Z_lim == 0:
-                    label = dim['label'][key] + r'$=1$'
+                    label = dim_meta.label + r'$=1$'
                 else:
-                    label = dim['label'][key] + rf'$=10^{{{int(Z_lim)}}}$'
+                    label = dim_meta.label + rf'$=10^{{{int(Z_lim)}}}$'
             
                 clabels_lim = ax.clabel(
                     CS,
@@ -117,8 +119,8 @@ def plot_map(grid, L_c, dim, cfg,  *, plot_structure=True):
                     ])
             
             # ---- Keyword placement
-            if key in dim.get("keyword", {}):    
-                Z_kw = np.log10(dim['keyword_loc'][key] * dim['lim'][key])            
+            if dim_meta.keyword:    
+                Z_kw = np.log10(dim_meta.keyword_loc * dim_meta.lim)            
                 CS_kw = ax.contour(
                     x, y, Z,
                     levels=[Z_kw],
@@ -131,7 +133,7 @@ def plot_map(grid, L_c, dim, cfg,  *, plot_structure=True):
                 if (len(segs_kw) > 0) and (len(seg_kw) > 0):                
                     clabels_kw = ax.clabel(
                         CS_kw,
-                        fmt={Z_kw: dim['keyword'][key]},
+                        fmt={Z_kw: dim_meta.keyword},
                         fontsize=7,
                         colors=color,
                         manual=[(x_label, y_label)]
