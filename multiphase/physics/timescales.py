@@ -1,30 +1,39 @@
 import numpy as np
+import inspect
+from dataclasses import dataclass
+from typing import Callable, Tuple
+
 from .microphysics import alpha_H, diffusion_coefficient, sigma_pp
 from . import constants as cst
 from . import cooling_utils as cool
-import inspect
 
+
+# ==========================================================
+# Registry
+# ==========================================================
 TIMESCALE_REGISTRY = {}
 
+@dataclass
+class Timescale:
+    name: str
+    func: Callable
+    phases: Tuple[str, ...] = ("cold", "hot", "mix")
 
-def register_timescale(name, phases=("cold","hot","mix")):
-    """
-    Register a timescale function for the given phases.
-    """
+    def compute(self, context):
+        """Call function with compatible arguments only."""
+        sig = inspect.signature(self.func)
+        kwargs = {k: v for k, v in context.items() if k in sig.parameters}
+        return self.func(**kwargs)
+
+def register_timescale(name, phases=("cold", "hot", "mix")):
     def decorator(func):
-        TIMESCALE_REGISTRY[name] = {
-            "func": func,
-            "phases": phases
-        }
+        TIMESCALE_REGISTRY[name] = Timescale(
+            name=name,
+            func=func,
+            phases=phases
+        )
         return func
     return decorator
-
-
-def compute_timescale(func, context):
-    """Call function with only compatible arguments."""
-    sig = inspect.signature(func)
-    func_kwargs = {k: v for k, v in context.items() if k in sig.parameters}
-    return func(**func_kwargs)
 
 
 # ==========================================================

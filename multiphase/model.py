@@ -1,7 +1,7 @@
 from .physics import structure
 from .parameters import ParameterScan
 from .dimensionless import compute_dimensionless
-from .physics.timescales import TIMESCALE_REGISTRY, compute_timescale
+from .physics.timescales import TIMESCALE_REGISTRY
 from .physics.phases import build_phases
 
 import numpy as np
@@ -64,36 +64,7 @@ class MultiphaseModel:
         # -------------------------------------------------
         # Compute timescales
         # -------------------------------------------------
-        
-        times_cales = {}                    
-                    
-        for ts_name, entry in TIMESCALE_REGISTRY.items():
-            func = entry["func"]
-            valid_phases = entry["phases"]
-        
-            for phase_name, phase in phases.items():
-                if phase_name not in valid_phases:
-                    continue  # skip phases not intended for this timescale
-                phase_args = {
-                    "T": phase.T,
-                    "rho": phase.rho,
-                    "nH": phase.nH,
-                    "n": phase.n,
-                    "m0": phase.m0,
-                    "cs": phase.cs,
-                    "B": phase.B,
-                    "L_c": L_c,
-                    "Chi": Chi,
-                    "cfg": self.cfg,
-                    "phase_name": phase_name
-                }
-                value = compute_timescale(func, phase_args)
-                key = f"{ts_name}_{phase_name}"
-                times_cales[key] = value
-
-        # -------------------------------------------------
-        # Add non-phase quantities
-        # -------------------------------------------------
+        times_cales = compute_all_timescales(phases, L_c, Chi, self.cfg)
         times_cales["Kn"] = Kn
         
         # -------------------------------------------------
@@ -102,3 +73,34 @@ class MultiphaseModel:
         dim = compute_dimensionless(times_cales,self.cfg)
 
         return grid, L_c, dim
+    
+def compute_all_timescales(phases, L_c, Chi, cfg):
+
+    results = {}
+
+    for ts_name, ts_obj in TIMESCALE_REGISTRY.items():
+        for phase_name, phase in phases.items():
+
+            if phase_name not in ts_obj.phases:
+                continue
+
+            context = {
+                "T": phase.T,
+                "rho": phase.rho,
+                "nH": phase.nH,
+                "n": phase.n,
+                "m0": phase.m0,
+                "cs": phase.cs,
+                "B": phase.B,
+                "L_c": L_c,
+                "Chi": Chi,
+                "cfg": cfg,
+                "phase_name": phase_name
+            }
+
+            try:
+                results[f"{ts_name}_{phase_name}"] = ts_obj.compute(context)
+            except Exception:
+                continue
+
+    return results
