@@ -21,8 +21,7 @@ cd multiphase2multiphysics
 Install in editable mode locally (until pulishing a package):
 
 ```bash
-git clone https://github.com/<your-username>/multiphase2multiphysics.git
-cd multiphase2multiphysics
+pip install -e .
 ```
 
 ## 🚀 Quick Example
@@ -60,7 +59,7 @@ fig.savefig(imgname+".pdf",bbox_inches='tight',dpi=600,format='pdf')
 multiphase/ <br />
 │<br />
 ├── physics/            # Core physics modules<br />
-│   ├── thermodynamics.py <br />
+│   ├── thermodynamics.py <br /> 
 │   ├── structure.py <br />
 │   ├── timescales.py <br />
 │   ├── microphysics.py <br />
@@ -86,9 +85,32 @@ Each phase has its own:
 - magnetic field (B)
 - etc. <br />
 🔹 Timescales <br />
-The timescales are defined for a given set of phase. For example, the cooling time is defined for phases=('mix').  <br />
+The timescales are defined for one or multiple phases.
+They are registered using a decorator: 
+```python
+@register_timescale("t_example", phases=("cold","hot"))
+def t_example(T, rho, L_c):
+    return L_c / np.sqrt(T)
+```
+They are automatically detected, computed for the given phases, and stored as:
+```python
+t_example_cold, t_example_hot
+```
+
+<br />
 🔹 Dimensionless number <br />
-Most dimensionless numbers are mostly defined as the ratio of two timescales.
+Defined using objects:
+
+```python
+DimensionlessNumber(
+    name="Da",
+    label=r"$\rm Da$",
+    formula=lambda ts: ts["t_sh_hot"] / ts["t_cool_mix"],
+    lim=1,
+    color="#2E86AB",
+)
+```
+
 
 ## 👤 Author
 Developed by Nicolas Ledos
