@@ -10,7 +10,7 @@ This tool allows you to:
 
 ---
 
-## 📦 Installation (local)
+## Installation (local)
 
 Clone the repository:
 
@@ -24,7 +24,7 @@ Install in editable mode locally (until pulishing a package):
 pip install -e .
 ```
 
-## 🚀 Quick Example
+## Quick Example
 
 ```python
 import numpy as np
@@ -55,7 +55,7 @@ imgname = '../figures/new_map'
 fig.savefig(imgname+".pdf",bbox_inches='tight',dpi=600,format='pdf')  
 ```
 
-## 🧠 Package Structure
+## Package Structure
 multiphase/ <br />
 │<br />
 ├── physics/            # Core physics modules<br />
@@ -74,8 +74,9 @@ multiphase/ <br />
 ├── dimensionless.py    # Dimensionless numbers registry <br />
 ├── plotting.py         # Visualization tools <br />
 └── presentation.mplstyle <br />
+<br />
 
-## ⚙️ Key Concepts
+## Key Concepts
 🔹 Phases <br />
 The model considers three phases: cold, hot, mixing layer. <br />
 Each phase has its own:
@@ -84,6 +85,7 @@ Each phase has its own:
 - sound speed (cs)
 - magnetic field (B)
 - etc. <br />
+<br />
 🔹 Timescales <br />
 The timescales are defined for one or multiple phases.
 They are registered using a decorator: 
@@ -112,6 +114,6 @@ DimensionlessNumber(
 ```
 
 
-## 👤 Author
+## Author
 Developed by Nicolas Ledos
 GitHub: https://github.com/NikelausL/
