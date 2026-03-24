@@ -98,6 +98,7 @@ They are automatically detected, computed for the given phases, and stored as:
 ```python
 t_example_cold, t_example_hot
 ```
+Can be fully user-defined, see example "example_map_new_timescale.py".
 
 <br />
 🔹 Dimensionless number <br />
@@ -112,6 +113,7 @@ DimensionlessNumber(
     color="#2E86AB",
 )
 ```
+Can be fully user-defined, see example "example_map_new_dim.py".
 
 
 ## Author

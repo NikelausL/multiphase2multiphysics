@@ -17,3 +17,11 @@ figures/
 # Anaconda / environments
 *.conda
 *.env
+
+# Example / test file / 
+examples/
+test_pkg_multiphase.py
+
+# local / old versions / 
+physics/
+*_old.py
