@@ -88,13 +88,15 @@ Each phase has its own:
 <br />
 🔹 Timescales <br />
 The timescales are defined for one or multiple phases.
-They are registered using a decorator: 
+They are registered using a decorator:
+
 ```python
 @register_timescale("t_example", phases=("cold","hot"))
 def t_example(T, rho, L_c):
     return L_c / np.sqrt(T)
 ```
 They are automatically detected, computed for the given phases, and stored as:
+
 ```python
 t_example_cold, t_example_hot
 ```
