@@ -11,6 +11,7 @@ class Phase:
     """
     phase_name: str
     n: np.ndarray
+    ne: np.ndarray
     m0: np.ndarray
     nH: np.ndarray
     T: np.ndarray
@@ -46,12 +47,14 @@ def build_phases(nH_c, T_c, Chi, cfg):
         Beta_plasma_p = cfg.Beta_plasma[phase]
         
         n_p  = thermo.ntot(nH_p,cfg.X,x_ion)
+        ne_p = thermo.ne(nH_p,cfg.X,x_ion)
         rho_p= thermo.dens(nH_p,cfg.X)
         m0_p = thermo.m0(nH_p,cfg.X,x_ion)
         cs_p = thermo.cs(nH_p,T_p,cfg.X,x_ion)
         B_p  = thermo.B(nH_p,T_p,cfg.X,x_ion,Beta_plasma_p)
         ds[phase] = Phase(  phase_name= phase,
                             n   = n_p,
+                            ne  = ne_p,
                             m0  = m0_p,
                             nH  = nH_p,
                             T   = T_p,
