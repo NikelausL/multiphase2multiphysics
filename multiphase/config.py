@@ -11,7 +11,8 @@ class ModelConfig:
     NL: int = 2
     resolution: int = 400    
     E_CR_eV: float = 0.0
-    n_CR: float = 1e-11
+    U_CR: float = 0.1 
+    n_CR: float = U_CR/E_CR_eV
     Beta_plasma: Dict[str, float] = field(default_factory=lambda: {'cold':1e2, 'hot':1e5, 'mix':1.})
     Phase_ion_frac: Dict[str, float] = field(default_factory=lambda: {'cold':0.1, 'hot':1.0, 'mix':1.0})
     dim_to_plot: Tuple[str,...] = ("Da","Pe","Pe_mix","Ka","Fi","Fi_mix","eta0","eta_i","upsilon","Re","Kn")
