@@ -259,5 +259,3 @@ def t_cool(n, nH, T, m0):
 
     e_0 = T * n * cst.kb_cgs / (cst.gamma_cgs - 1.)
     return e_0 / Lnet_mix
-
-
