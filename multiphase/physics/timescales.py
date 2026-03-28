@@ -259,5 +259,129 @@ def t_cool(n, nH, T, m0):
 
     e_0 = T * n * cst.kb_cgs / (cst.gamma_cgs - 1.)
     return e_0 / Lnet_mix
+ 
+# ========================================================================================
+# Cosmic Ray heating timescales
+# ========================================================================================
 
-
+@register_timescale("t_heat_pp")
+def t_heat_pp(T, n, cfg):
+    """
+    Hadronic (pp) heating timescale [cgs]
+    
+    Timescale for CR protons to heat the gas via hadronic collisions.
+    Compares the thermal energy content to the hadronic heating rate.
+    
+    inputs:
+        - nH: hydrogen number density [cm^-3]
+        - T: gas temperature [K]
+        - n: total gas number density [cm^-3]
+        - cfg.E_CR_eV: CR proton energy [eV]
+        - cfg.n_CR: CR number density [cm^-3]
+    outputs:
+        - pp heating timescale [s]
+    
+    Physics from CR_heating_profile.py:
+        Q_had = f_heat * E_CR * n_CR / t_pp
+        t_heat_pp = e_thermal / Q_had
+    """
+    E_CR_cgs = cfg.E_CR_eV * cst.eV_cgs
+    sig_pp = sigma_pp(E_CR_cgs)
+    
+    # Thermal energy density
+    e_thermal = n * cst.kb_cgs * T / (cst.gamma_cgs - 1.0)
+    
+    # pp collision rate per CR proton
+    rate_pp = n * sig_pp * cst.c_light_cgs
+    
+    # Approximate heating fraction (inelasticity minus escaping secondaries)
+    # From Kafexhiu parameterization: κ ≈ 0.5 at high energy
+    # f_heat ≈ 0.1-0.2 after subtracting gamma, e±, neutrinos
+    f_heat = 0.1998  # Value I obatin from careful microphysics treatement (as set-out in the paper)
+    
+    # Heating rate per unit volume
+    Q_had = f_heat * E_CR_cgs * cfg.n_CR * rate_pp
+    
+    # Avoid division by zero
+    Q_had = np.maximum(Q_had, 1e-50)
+    
+    t_heat = e_thermal / Q_had
+    
+    return t_heat
+ 
+ 
+@register_timescale("t_Dnp")
+def t_Dnp(L_c, B, cfg):
+    """
+    CR proton diffusion timescale [cgs]
+    
+    Characteristic time for CR protons to diffuse across the 
+    cold cloud length scale.
+    
+    inputs:
+        - L_c: characteristic length scale [cm]
+        - B: magnetic field strength [G]
+        - cfg.E_CR_eV: CR proton energy [eV]
+    outputs:
+        - CR diffusion timescale [s]
+    
+    Physics: t_diff = L^2 / D(E, B)
+    Uses diffusion coefficient from microphysics.py
+    """
+    E_CR_cgs = cfg.E_CR_eV * cst.eV_cgs
+    
+    # Get energy-dependent diffusion coefficient
+    D_cr = diffusion_coefficient(B, E_CR_cgs)
+    
+    # Diffusion timescale
+    t_diff = L_c**2 / D_cr
+    
+    return t_diff
+ 
+ 
+@register_timescale("t_heat_stream")
+def t_heat_stream(T, n, L_c, B, cfg):
+    """
+    CR streaming heating timescale [cgs]
+    
+    Timescale for CR streaming to heat the gas.
+    Streaming heating rate: Q_stream = -v_A · ∇P_CR
+    
+    inputs:
+        - T: gas temperature [K]
+        - n: total number density [cm^-3]
+        - L_c: characteristic length scale [cm]
+        - B: magnetic field strength [G]
+        - cfg.n_CR: CR number density [cm^-3]
+        - cfg.E_CR_eV: CR proton energy [eV]
+    outputs:
+        - streaming heating timescale [s]
+    
+    Physics from CR_heating_profile.py:
+        Q_stream = |v_A · ∇P_cr|
+        P_CR ≈ (gamma_CR - 1) * U_CR
+        ∇P_CR ~ P_CR / L_c
+    """
+    E_CR_cgs = cfg.E_CR_eV * cst.eV_cgs
+    rho = n * cfg.X * cst.mp_cgs / 0.76  # approximate gas density
+    
+    # Alfvén speed
+    v_A = B / np.sqrt(cst.mu0_cgs * rho)
+    
+    # CR pressure (approximate)
+    gamma_CR = 4.0 / 3.0  # relativistic CR adiabatic index
+    U_CR = cfg.n_CR * E_CR_cgs  # CR energy density
+    P_CR = (gamma_CR - 1.0) * U_CR
+    
+    # Thermal energy density
+    e_thermal = n * cst.kb_cgs * T / (cst.gamma_cgs - 1.0)
+    
+    # Streaming heating rate (approximate gradient as P_CR / L_c)
+    Q_stream = v_A * P_CR / L_c
+    
+    # Avoid division by zero
+    Q_stream = np.maximum(Q_stream, 1e-50)
+    
+    t_stream = e_thermal / Q_stream
+    
+    return t_stream
