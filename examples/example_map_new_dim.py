@@ -43,8 +43,6 @@ register_dimensionless(DimensionlessNumber(
             lim=10,
             contour_dir=-1,
             keyword="Condensation++",
-            keyword_loc=1.7,
-            z_order=3,
             formula=lambda ts: ts["t_sh_hot"] / ts["t_cool_mix"]
         ))
 

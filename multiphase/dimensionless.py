@@ -32,8 +32,6 @@ def _register_defaults():
             lim=1,
             contour_dir=-1,
             keyword="Condensation",
-            keyword_loc=1.7,
-            z_order=3,
             formula=lambda ts: ts["t_sh_hot"] / ts["t_cool_mix"]
         ),
 
@@ -44,8 +42,6 @@ def _register_defaults():
             lim=1,
             contour_dir=-1,
             keyword="Advection$>$Conduction",
-            keyword_loc=1.7,
-            z_order=1,
             formula=lambda ts: ts["t_cond_cold"] / ts["t_sh_hot"]
         ),
 
@@ -56,8 +52,6 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Diffusion mixing layer",
-            keyword_loc=1.0,
-            z_order=10,
             formula=lambda ts: ts["t_cond_mix"] / ts["t_sh_hot"]
         ),
 
@@ -68,8 +62,6 @@ def _register_defaults():
             lim=1,
             contour_dir=-1,
             keyword="Viscous cooling front",
-            keyword_loc=5,
-            z_order=2,
             formula=lambda ts: ts["t_cool_mix"] / ts["t_visMHD_hot"]
         ),
 
@@ -80,8 +72,6 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Diffusion of the cold gas",
-            keyword_loc=0.2,
-            z_order=2,
             formula=lambda ts: ts["t_cond_cold"] / ts["t_cool_mix"]
         ),
 
@@ -92,8 +82,6 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Diffusion of the mixing-layer",
-            keyword_loc=0.2,
-            z_order=2,
             formula=lambda ts: ts["t_cond_mix"] / ts["t_cool_mix"]
         ),
 
@@ -104,8 +92,6 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="rocket effect",
-            keyword_loc=1.5,
-            z_order=1.5,
             formula=lambda ts: ts["eta0_cold"]
         ),
 
@@ -116,8 +102,6 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="radiation-shielded",
-            keyword_loc=1.5,
-            z_order=1.5,
             formula=lambda ts: ts["eta_i_cold"]
         ),
 
@@ -128,8 +112,6 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword=r"$\rm \upsilon$",
-            keyword_loc=1.0,
-            z_order=1.0,
             formula=lambda ts: ts["tI"] / ts["t_sh_hot"]
         ),
 
@@ -140,8 +122,6 @@ def _register_defaults():
             lim=100,
             contour_dir=-1,
             keyword="Turbulent",
-            keyword_loc=3,
-            z_order=2,
             formula=lambda ts: ts["t_visMHD_hot"] / ts["t_adv_hot"]
         ),
 
@@ -152,8 +132,6 @@ def _register_defaults():
             lim=100,
             contour_dir=-1,
             keyword="B-field diffusion",
-            keyword_loc=0.2,
-            z_order=1.1,
             formula=lambda ts: ts["t_amb_cold"] / ts["t_adv_hot"]
         ),
 
@@ -164,8 +142,6 @@ def _register_defaults():
             lim=1,
             contour_dir=-1,
             keyword="Rarefied gas",
-            keyword_loc=1.5,
-            z_order=1,
             formula=lambda ts: ts["Kn"]
         ),
         
