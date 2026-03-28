@@ -73,7 +73,6 @@ def plot_map(grid, L_c, dim, cfg,  *, plot_structure=True):
             cmap=cmap,
             alpha=0.5,
             antialiased=True,
-            #z_order=dim['z_order'][key]
         )
 
         # ---- Contour line at limit
@@ -81,7 +80,7 @@ def plot_map(grid, L_c, dim, cfg,  *, plot_structure=True):
             x, y, Z,
             levels=[Z_lim],
             colors=color,
-            linewidths=1.2
+            linewidths=1.2,
         )
         
         
@@ -117,32 +116,46 @@ def plot_map(grid, L_c, dim, cfg,  *, plot_structure=True):
                         pe.Stroke(linewidth=3, foreground='white'),
                         pe.Normal()
                     ])
-            
             # ---- Keyword placement
-            if dim_meta.keyword:    
-                Z_kw = np.log10(dim_meta.keyword_loc * dim_meta.lim)            
-                CS_kw = ax.contour(
-                    x, y, Z,
-                    levels=[Z_kw],
-                    colors='none'
+            if dim_meta.keyword:
+            
+                # --- Compute local angle of contour
+                if len(seg) > 2 and idx > 0 and idx < len(seg) - 1:
+                    dx = seg[idx + 1, 0] - seg[idx - 1, 0]
+                    dy = seg[idx + 1, 1] - seg[idx - 1, 1]
+                    angle = np.degrees(np.arctan2(dy, dx))
+                else:
+                    angle = 0.0
+            
+                # --- Offset position (perpendicular to contour)
+                # normal vector = (-dy, dx)
+                norm = np.sqrt(dx**2 + dy**2) if (dx != 0 or dy != 0) else 1.0
+                nx = -dy / norm
+                ny = dx / norm
+            
+                # scale offset with plot range (robust)
+                offset_scale = dim_meta.contour_dir*0.05 * (np.max(y) - np.min(y))
+            
+                x_kw = x_label + nx * offset_scale
+                y_kw = y_label + ny * offset_scale
+            
+                # --- Draw keyword
+                txt = ax.text(
+                    x_kw, y_kw,
+                    dim_meta.keyword,
+                    fontsize=7,
+                    color=color,
+                    rotation=angle,
+                    rotation_mode='anchor',
+                    ha='center',
+                    va='center',
                 )
-                segs_kw = CS_kw.allsegs[0]
-                # Take longest segment
-                seg_kw = max(segs_kw, key=lambda s: s.shape[0])
-                # check if line is in the plot
-                if (len(segs_kw) > 0) and (len(seg_kw) > 0):                
-                    clabels_kw = ax.clabel(
-                        CS_kw,
-                        fmt={Z_kw: dim_meta.keyword},
-                        fontsize=7,
-                        colors=color,
-                        manual=[(x_label, y_label)]
-                    )
-                    for t in clabels_kw:
-                        t.set_path_effects([
-                            pe.Stroke(linewidth=3, foreground='white'),
-                            pe.Normal()
-                        ])
+            
+                # --- White outline (your preferred style)
+                txt.set_path_effects([
+                    pe.Stroke(linewidth=3, foreground='white'),
+                    pe.Normal()
+                ])
         
         i_label_loc += 1
             
