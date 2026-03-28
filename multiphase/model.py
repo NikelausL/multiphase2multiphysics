@@ -89,6 +89,7 @@ def compute_all_timescales(phases, L_c, Chi, cfg):
                 "rho": phase.rho,
                 "nH": phase.nH,
                 "n": phase.n,
+                "ne": phase.n,
                 "m0": phase.m0,
                 "cs": phase.cs,
                 "B": phase.B,
