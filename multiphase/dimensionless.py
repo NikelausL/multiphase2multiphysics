@@ -170,125 +170,53 @@ def _register_defaults():
         ),
 
         DimensionlessNumber(
-            name="Pe_CR_p",
-            label=r"$\rm Pe_{CR,p}$",
+            name="Net_CR_str",
+            label=r"$\rm t_{heat,str}/t_{cool}$",
             color="#69B578",
             lim=1,
             contour_dir=1,
-            keyword="p$_+$ Diffusion",
+            keyword="Cold stream heating",
             keyword_loc=0.5,
-            z_order=1,
-            formula=lambda ts: ts["t_heat_stream_mix"] / ts["t_adv_hot"]
-        ),
-
-        DimensionlessNumber(
-            name="Re_CR_p",
-            label=r"$\rm Re_{CR,p}$",
-            color="#3A7D44",
-            lim=1,
-            contour_dir=-1,
-            keyword="Collision$>$Advection",
-            keyword_loc=1.5,
-            z_order=1,
-            formula=lambda ts: ts["t_heat_stream_mix"] / ts["t_sh_hot"]
-        ),
-
-        DimensionlessNumber(
-            name="Pr_CR_p",
-            label=r"$\rm Pr_{CR,p}$",
-            color="#254D32",
-            lim=1,
-            contour_dir=1,
-            keyword="p$_+$ Diffusion$>$Collision",
-            keyword_loc=0.5,
-            z_order=1,
-            formula=lambda ts: ts["t_pp_cold"] / ts["t_Dnp_cold"]
-        ),
-
-        DimensionlessNumber(
-            name="Pe_CR",
-            label=r"$\rm Pe_{CR,cascade}$",
-            color="#181D27",
-            lim=1,
-            contour_dir=-1,
-            keyword="p$^+$ and e$^+$ Diffusion",
-            keyword_loc=1.5,
-            z_order=1,
-            formula=lambda ts: ts["t_cascade"] / ts["t_sh"]
-        ),
-
-        DimensionlessNumber(
-            name="Net_pp_c",
-            label=r"$\rm t_{heat,pp,c}/t_{cool}$",
-            color="#e6ab02",
-            lim=1,
-            contour_dir=1,
-            keyword="Heated stream",
-            keyword_loc=0.5,
-            z_order=1,
-            formula=lambda ts: ts["t_heat_pp_cold"] / ts["t_cool_mix"]
-        ),
-
-        DimensionlessNumber(
-            name="Net_pp_mix",
-            label=r"$\rm t_{heat,pp,mix}/t_{cool}$",
-            color="#e6ab02",
-            lim=1,
-            contour_dir=1,
-            keyword="Heated mixing layer",
-            keyword_loc=0.5,
-            z_order=1,
-            formula=lambda ts: ts["t_heat_pp_mix"] / ts["t_cool_mix"]
-        ),
-
-        DimensionlessNumber(
-            name="Net_coulomb_c",
-            label=r"$\rm t_{heat,Coulomb,c}/t_{cool}$",
-            color="#e6ab02",
-            lim=1,
-            contour_dir=1,
-            keyword="Heated stream",
-            keyword_loc=0.5,
-            z_order=1,
-            formula=lambda ts: ts["t_heat_pp_cold"] / ts["t_cool_mix"]
-        ),
-
-        DimensionlessNumber(
-            name="Net_coulomb_mix",
-            label=r"$\rm t_{heat,Coul,mix}/t_{cool}$",
-            color="#e6ab02",
-            lim=1,
-            contour_dir=1,
-            keyword="Heated mixing layer",
-            keyword_loc=0.5,
-            z_order=1,
-            formula=lambda ts: ts["t_heat_pp_mix"] / ts["t_cool_mix"]
-        ),
-
-        DimensionlessNumber(
-            name="Net_stream_c",
-            label=r"$\rm t_{heat,str}/t_{cool}$",
-            color="#ff7f00",
-            lim=1,
-            contour_dir=1,
-            keyword="Heated mixing layer",
-            keyword_loc=0.15,
             z_order=1,
             formula=lambda ts: ts["t_heat_stream_mix"] / ts["t_cool_mix"]
         ),
 
         DimensionlessNumber(
-            name="Net_stream_mix",
-            label=r"$\rm t_{heat,str}/t_{cool}$",
-            color="#ff7f00",
+            name="Net_CR_e_Coulomb",
+            label=r"$\rm t_{heat,e,Coul}/t_{cool}$",
+            color="#69B578",
             lim=1,
             contour_dir=1,
-            keyword="Heated cold stream",
-            keyword_loc=0.15,
+            keyword="Cold stream heating",
+            keyword_loc=0.5,
             z_order=1,
-            formula=lambda ts: ts["t_heat_stream_cold"] / ts["t_cool_mix"]
+            formula=lambda ts: ts["t_heat_coul_e_mix"] / ts["t_cool_mix"]
         ),
 
+        DimensionlessNumber(
+            name="Net_CR_p_Coulomb",
+            label=r"$\rm t_{heat,e,Coul}/t_{cool}$",
+            color="#69B578",
+            lim=1,
+            contour_dir=1,
+            keyword="Cold stream heating",
+            keyword_loc=0.5,
+            z_order=1,
+            formula=lambda ts: ts["t_heat_coul_p_mix"] / ts["t_cool_mix"]
+        ),        
+        
+        DimensionlessNumber(
+            name="Net_CR_pp",
+            label=r"$\rm t_{heat,pp}/t_{cool}$",
+            color="#69B578",
+            lim=1,
+            contour_dir=1,
+            keyword="Cold stream heating",
+            keyword_loc=0.5,
+            z_order=1,
+            formula=lambda ts: ts["t_heat_pp_mix"] / ts["t_cool_mix"]
+        ),
+        
     ]
 
     for obj in defs:
