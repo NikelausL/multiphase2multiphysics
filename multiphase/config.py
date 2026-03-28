@@ -19,14 +19,14 @@ class ModelConfig:
     
     # ==============================
     # Radiation properties
-    Fq: float = 1e9                 # Ionising photon flux reaching the cold gas (in cm^2 s^-1)
+    Fq: float = 1e9                 # Ionising photon flux reaching the cold gas (in cm^-2 s^-1)
     
     # ==============================
     # Cosmic Rays (CRs) properties
     E_CR_eV: float = 1e9            # default CRs peak energy in eV (=1GeV)
-    U_CR: float = 0.1               # CRs energy density in eV.cm^-3
-    n_CR: float = U_CR/E_CR_eV      # CRs density
-    K_pe: float = 0.01              # default K_pe ~ 100 CR proton to electron ratio 
+    U_CR: float = 0.1               # default CRs energy density in eV.cm^-3
+    n_CR: float = U_CR/E_CR_eV      # default CRs density in cm^-3
+    K_pe: float = 0.01              # default ratio of number of CRs electrons to CR proton 
     
     # ==============================
     # Utils.
