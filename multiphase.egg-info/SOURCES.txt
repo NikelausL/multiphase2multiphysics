@@ -1,6 +1,7 @@
 README.md
 pyproject.toml
 examples/example_map.py
+examples/example_map_CR.py
 examples/example_map_new_dim.py
 examples/example_map_new_timescale.py
 multiphase/__init__.py
