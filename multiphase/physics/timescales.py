@@ -264,7 +264,7 @@ def t_cool(n, nH, T, m0):
 # Cosmic Ray heating timescales
 # ========================================================================================
 
-@register_timescale("t_heat_pp")
+@register_timescale("t_heat_pp", phases=("cold", "mix"))
 def t_heat_pp(T, n, cfg):
     """
     Hadronic (pp) heating timescale [cgs]
@@ -306,8 +306,7 @@ def t_heat_pp(T, n, cfg):
     
     return t_heat
  
- 
-@register_timescale("t_Dnp")
+@register_timescale("t_Dnp", phases=("cold", "mix"))
 def t_Dnp(L_c, B, cfg):
     """
     CR proton diffusion timescale [cgs]
@@ -336,8 +335,8 @@ def t_Dnp(L_c, B, cfg):
     return t_diff
  
  
-@register_timescale("t_heat_stream")
-def t_heat_stream(T, n, L_c, B, cfg):
+@register_timescale("t_heat_stream", phases=("cold", "mix"))
+def t_heat_stream(T, n, rho, L_c, B, cfg):
     """
     CR streaming heating timescale [cgs]
     
@@ -347,6 +346,7 @@ def t_heat_stream(T, n, L_c, B, cfg):
     inputs:
         - T: gas temperature [K]
         - n: total number density [cm^-3]
+        - rho: gas mass density [g.cm^-3]
         - L_c: characteristic length scale [cm]
         - B: magnetic field strength [G]
         - cfg.n_CR: CR number density [cm^-3]
@@ -360,7 +360,6 @@ def t_heat_stream(T, n, L_c, B, cfg):
         ∇P_CR ~ P_CR / L_c
     """
     E_CR_cgs = cfg.E_CR_eV * cst.eV_cgs
-    rho = n * cfg.X * cst.mp_cgs / 0.76  # approximate gas density
     
     # Alfvén speed
     v_A = B / np.sqrt(cst.mu0_cgs * rho)
@@ -381,14 +380,15 @@ def t_heat_stream(T, n, L_c, B, cfg):
     return t_stream
 
 @register_timescale("t_heat_coul_p", phases=("cold", "mix"))
-def t_heat_coul_p(nH, T, cfg, phase_name):
+def t_heat_coul_p(n, ne, T, cfg):
     """
     Proton Coulomb HEATING timescale [cgs]
     
     Timescale for CR proton Coulomb losses to heat the thermal gas.
     
     inputs:
-        - nH: hydrogen number density [cm^-3]
+        - n: total gas number density [cm^-3]
+        - ne: thermal electron number density [cm^-3]
         - T: gas temperature [K]
         - n: total number density [cm^-3]
         - cfg.E_CR_eV: CR proton energy [eV]
@@ -401,11 +401,7 @@ def t_heat_coul_p(nH, T, cfg, phase_name):
         t_heat = e_thermal / Q_coul
     """
     E_CR_cgs = cfg.E_CR_eV * cst.eV_cgs
-    
-    # Get ionization fraction for this phase
-    x_ion = cfg.Phase_ion_frac[phase_name]
-    n_e = nH * x_ion
-    
+        
     # Coulomb logarithm
     ln_Lambda = 30.0 #Coulomb logarithm approximate value
     
@@ -417,21 +413,22 @@ def t_heat_coul_p(nH, T, cfg, phase_name):
     
     # Coulomb energy loss rate per proton
     coeff = 4.0 * np.pi * cst.e_cgs**4 * ln_Lambda / cst.me_cgs
-    dE_dt = coeff * n_e / v_p
+    dE_dt = coeff * ne / v_p
     
     # Heating rate = CR density × energy loss rate
     Q_coul = cfg.n_CR * dE_dt
     
     # Thermal energy density
-    e_thermal = nH * cst.kb_cgs * T / (cst.gamma_cgs - 1.0)
+    e_thermal = n * cst.kb_cgs * T / (cst.gamma_cgs - 1.0)
     
     # Heating timescale
     t_heat = e_thermal / Q_coul
     
     return t_heat
 
+
 @register_timescale("t_heat_coul_e", phases=("cold", "mix"))
-def t_heat_coul_e(nH, T, cfg, phase_name):
+def t_heat_coul_e(n, ne, T, cfg):
     """
     Electron Coulomb+ionization HEATING timescale [cgs]
     
@@ -442,7 +439,8 @@ def t_heat_coul_e(nH, T, cfg, phase_name):
     - Coulomb losses → mostly heating (Ignores ionization and bremsstrahlung)
     
     inputs:
-        - nH: hydrogen number density [cm^-3]
+        - n: total gas number density [cm^-3]
+        - ne: thermal electron number density [cm^-3]
         - T: gas temperature [K]
         - n: total number density [cm^-3]
         - cfg.E_CR_eV: CR electron energy [eV]
@@ -451,9 +449,6 @@ def t_heat_coul_e(nH, T, cfg, phase_name):
         - electron heating timescale [s]
     """
     E_CR_cgs = cfg.E_CR_eV * cst.eV_cgs
-    
-    x_ion = cfg.Phase_ion_frac[phase_name]
-    n_e = nH * x_ion
     
     ln_Lambda = 30.0 #Coulomb logarithm approximate value
     
@@ -464,7 +459,7 @@ def t_heat_coul_e(nH, T, cfg, phase_name):
     
     # Coulomb losses (all goes to heating)
     coeff_coul = 4.0 * np.pi * cst.e_cgs**4 * ln_Lambda / (cst.me_cgs * cst.c_light_cgs)
-    dE_dt_coul = coeff_coul * n_e * gamma_e / beta_e
+    dE_dt_coul = coeff_coul * ne * gamma_e / beta_e
     
     # Use same n_CR as proxy (user can adjust K_pe ratio in config)
     n_CR_e = cfg.n_CR * cfg.K_pe #Electron to proton ratio to get number density of CR electrons
@@ -472,7 +467,7 @@ def t_heat_coul_e(nH, T, cfg, phase_name):
     Q_heat_e = n_CR_e * dE_dt_coul
     
     # Thermal energy
-    e_thermal = nH * cst.kb_cgs * T / (cst.gamma_cgs - 1.0)
+    e_thermal = n * cst.kb_cgs * T / (cst.gamma_cgs - 1.0)
     
     t_heat = e_thermal / Q_heat_e
     
