@@ -2,7 +2,7 @@ README.md
 pyproject.toml
 examples/example_map.py
 examples/example_map_new_dim.py
-examples/test_pkg_multiphase.py
+examples/example_map_new_timescale.py
 multiphase/__init__.py
 multiphase/config.py
 multiphase/dimensionless.py
@@ -27,4 +27,4 @@ multiphase/physics/phases.py
 multiphase/physics/structure.py
 multiphase/physics/thermodynamics.py
 multiphase/physics/timescales.py
-multiphase/physics/timescales_old.py
+multiphase/physics/timescales_cr_old.py
