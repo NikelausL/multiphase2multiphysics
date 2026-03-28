@@ -172,7 +172,7 @@ def _register_defaults():
         DimensionlessNumber(
             name="Net_CR_str",
             label=r"$\rm t_{heat,str}/t_{cool}$",
-            color="#69B578",
+            color="#450920",
             lim=1,
             contour_dir=1,
             keyword="Cold stream heating",
@@ -184,7 +184,7 @@ def _register_defaults():
         DimensionlessNumber(
             name="Net_CR_e_Coulomb",
             label=r"$\rm t_{heat,e,Coul}/t_{cool}$",
-            color="#69B578",
+            color="#450920",
             lim=1,
             contour_dir=1,
             keyword="Cold stream heating",
@@ -196,7 +196,7 @@ def _register_defaults():
         DimensionlessNumber(
             name="Net_CR_p_Coulomb",
             label=r"$\rm t_{heat,e,Coul}/t_{cool}$",
-            color="#69B578",
+            color="#450920",
             lim=1,
             contour_dir=1,
             keyword="Cold stream heating",
@@ -208,7 +208,7 @@ def _register_defaults():
         DimensionlessNumber(
             name="Net_CR_pp",
             label=r"$\rm t_{heat,pp}/t_{cool}$",
-            color="#69B578",
+            color="#450920",
             lim=1,
             contour_dir=1,
             keyword="Cold stream heating",
