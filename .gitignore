@@ -22,4 +22,4 @@ figures/
 examples/test_pkg_multiphase.py
 
 # local / old versions / 
-physics/*_old.py
+/multiphase/physics/*_old.py
