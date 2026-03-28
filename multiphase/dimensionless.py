@@ -152,8 +152,6 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Cold stream heating",
-            keyword_loc=0.5,
-            z_order=1,
             formula=lambda ts: ts["t_heat_stream_mix"] / ts["t_cool_mix"]
         ),
 
@@ -164,8 +162,6 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Cold stream heating",
-            keyword_loc=0.5,
-            z_order=1,
             formula=lambda ts: ts["t_heat_coul_e_mix"] / ts["t_cool_mix"]
         ),
 
@@ -176,8 +172,6 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Cold stream heating",
-            keyword_loc=0.5,
-            z_order=1,
             formula=lambda ts: ts["t_heat_coul_p_mix"] / ts["t_cool_mix"]
         ),        
         
@@ -188,8 +182,6 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Cold stream heating",
-            keyword_loc=0.5,
-            z_order=1,
             formula=lambda ts: ts["t_heat_pp_mix"] / ts["t_cool_mix"]
         ),
         
