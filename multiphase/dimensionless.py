@@ -185,6 +185,16 @@ def _register_defaults():
             formula=lambda ts: ts["t_heat_pp_mix"] / ts["t_cool_mix"]
         ),
         
+        DimensionlessNumber(
+            name="Per_CR_str",
+            label=r"$\rm t_{heat,pp}/t_{adv}$",
+            color="#450920",
+            lim=1,
+            contour_dir=-1,
+            keyword="Advection $>$ Heating",
+            formula=lambda ts: ts["t_heat_stream_mix"] / ts["t_adv_hot"]
+        ),
+        
     ]
 
     for obj in defs:

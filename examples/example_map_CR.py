@@ -13,17 +13,17 @@ from multiphase.plotting import plot_map
 kpc_cgs = 3.086*1e18 * 1000     # cm                    1 kilo parsec
 
 # Define the resolution of the map
-resolution = 1000
+resolution = 500
 # Define the cold gas hydrogen number density range
-nH = np.logspace(-5.5, 2, resolution)
+nH = np.logspace(-3.1, 2, resolution)
 # Set the cold gas temperature and the temperature ratio between hot and cold phase
 # One of them has to vary, and one of them should be fixed
 T  = 1e4 #np.logspace(3, 5, resolution)# 
-Chi = np.logspace(1, 5.1, resolution) # 1e2
+Chi = np.logspace(1, 4.1, resolution) # 1e2
 
 # Dimensionless number to plot
 #dim_to_plot = ["Da","Re_MHD","Kn","Fi","Fi_mix"]
-dim_to_plot = ["Net_CR_str","Net_CR_p_Coulomb","Net_CR_e_Coulomb","Net_CR_pp"] 
+dim_to_plot = ["Net_CR_str","Per_CR_str","Net_CR_e_Coulomb","Net_CR_pp"] 
 
 
 # Set additional parameters
@@ -31,7 +31,7 @@ cfg = ModelConfig(resolution=resolution,
                   Mach=1,
                   NL=2,
                   dim_to_plot=dim_to_plot,
-                  E_CR_eV=1e11,
+                  E_CR_eV=1e10,
                   Lc=kpc_cgs,
                   )
 
@@ -53,4 +53,4 @@ grid, L_c, dim = model.run()
 
 fig, ax = plot_map(grid, L_c, dim, cfg)
 imgname = '../figures/new_map_CR_100GeV'
-fig.savefig(imgname+".pdf",bbox_inches='tight',dpi=600,format='pdf')  
+#fig.savefig(imgname+".pdf",bbox_inches='tight',dpi=600,format='pdf')  
