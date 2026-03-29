@@ -15,15 +15,16 @@ kpc_cgs = 3.086*1e18 * 1000     # cm                    1 kilo parsec
 # Define the resolution of the map
 resolution = 500
 # Define the cold gas hydrogen number density range
-nH = np.logspace(-3.1, 2, resolution)
+nH = np.logspace(-4.1, 2, resolution)
 # Set the cold gas temperature and the temperature ratio between hot and cold phase
 # One of them has to vary, and one of them should be fixed
-T  = 1e4 #np.logspace(3, 5, resolution)# 
+T  = 1.5e4 #np.logspace(3, 5, resolution)# 
 Chi = np.logspace(1, 4.1, resolution) # 1e2
 
 # Dimensionless number to plot
 #dim_to_plot = ["Da","Re_MHD","Kn","Fi","Fi_mix"]
 dim_to_plot = ["Net_CR_str","Per_CR_str","Net_CR_e_Coulomb","Net_CR_pp"] 
+dim_to_plot = ["Net_CR_str","Per_CR_str","Net_CR_e_Coulomb","Net_CR_pp"]
 
 
 # Set additional parameters
