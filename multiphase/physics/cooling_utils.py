@@ -42,22 +42,27 @@ def interpolate_Lnet(T_vals, d_vals,Z="cgm"):
     """
     L_nets = load_coolrates_net()
     # Extract unique values of T and d from the structured grid
-    T_map = L_nets["temp"]
-    d_map = L_nets["dens"]
-    lT_unique = T_map[:,0]
-    ld_unique = d_map[0,:]
+    lT_map = L_nets["temp"]
+    ld_map = L_nets["dens"]
+    lT_unique = lT_map[:,0]
+    ld_unique = ld_map[0,:]
     L_net = L_nets["Z"]["Lnet_vals"]
     L_net_cgm = L_net[1,:,:] #/ ((10**d_map)**2)
-    if (Z=="stream"): L_net_cgm = L_net[0,:,:] #/  ((10**d_map)**2)
+    lL_net_cgm = np.log10(np.absolute(L_net[1,:,:])) #/ ((10**d_map)**2)
+    if (Z=="stream"): 
+        lL_net_cgm = np.log10(np.absolute(L_net[0,:,:])) #/  ((10**d_map)**2)
+        L_net_cgm = L_net[0,:,:] #/ ((10**d_map)**2)
 
     # Create interpolator function
-    interpolator = RegularGridInterpolator((lT_unique, ld_unique), L_net_cgm, bounds_error=False, fill_value=None)
+    linterpolator = RegularGridInterpolator((lT_unique, ld_unique), lL_net_cgm, bounds_error=False, fill_value=None)
+    interpolator  = RegularGridInterpolator((lT_unique, ld_unique), L_net_cgm, bounds_error=False, fill_value=None)
 
     # Prepare input points for interpolation
     points = np.array([T_vals, d_vals]).T  # Pair (d, T) values correctly
 
     # Perform interpolation
-    Lnet_interp = interpolator(points)
+    Lnet_interp  = interpolator(points)
+    lLnet_interp = np.sign(Lnet_interp)*np.power(10,linterpolator(points))
 
-    return Lnet_interp
+    return lLnet_interp
 
