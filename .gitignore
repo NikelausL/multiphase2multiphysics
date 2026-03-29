@@ -23,3 +23,8 @@ examples/test_pkg_multiphase.py
 
 # local / old versions / 
 /multiphase/physics/*_old.py
+
+# Packaging / build artifacts
+*.egg-info/
+build/
+dist/
