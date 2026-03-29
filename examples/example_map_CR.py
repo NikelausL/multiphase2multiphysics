@@ -24,7 +24,7 @@ Chi = np.logspace(1, 4.1, resolution) # 1e2
 # Dimensionless number to plot
 #dim_to_plot = ["Da","Re_MHD","Kn","Fi","Fi_mix"]
 dim_to_plot = ["Net_CR_str","Per_CR_str","Net_CR_e_Coulomb","Net_CR_pp"] 
-dim_to_plot = ["Net_CR_str","Per_CR_str","Net_CR_e_Coulomb","Net_CR_pp"]
+dim_to_plot = ["Per_CR_str","Net_CR_pp","Net_CR_e_Coulomb","Net_CR_str",]
 
 
 # Set additional parameters
@@ -32,7 +32,7 @@ cfg = ModelConfig(resolution=resolution,
                   Mach=1,
                   NL=2,
                   dim_to_plot=dim_to_plot,
-                  E_CR_eV=1e10,
+                  E_CR_eV=1e11,
                   Lc=kpc_cgs,
                   )
 
@@ -45,6 +45,9 @@ DIMENSIONLESS_REGISTRY["Net_CR_str"].color = "#450920"
 DIMENSIONLESS_REGISTRY["Net_CR_e_Coulomb"].color = "#A53860"
 DIMENSIONLESS_REGISTRY["Net_CR_pp"].color = "#DA627D"
 DIMENSIONLESS_REGISTRY["Net_CR_p_Coulomb"].color = "#FFA5AB"
+DIMENSIONLESS_REGISTRY["Per_CR_str"].color = "#587B7F"
+
+
 
 # ================================================================== #
 # =========     USING THE PACKAGE AND CREATING THE MAP     ========= #
@@ -54,4 +57,4 @@ grid, L_c, dim = model.run()
 
 fig, ax = plot_map(grid, L_c, dim, cfg)
 imgname = '../figures/new_map_CR_100GeV'
-#fig.savefig(imgname+".pdf",bbox_inches='tight',dpi=600,format='pdf')  
+fig.savefig(imgname+".pdf",bbox_inches='tight',dpi=600,format='pdf')  
