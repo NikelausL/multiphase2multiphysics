@@ -80,6 +80,7 @@ def plot_map(grid, L_c, dim, cfg,  *, plot_structure=True):
             levels=[Z_lim],
             colors=color,
             linewidths=1.2,
+            linestyles=dim_meta.lstyle,
         )       
 
     # Compute optimal label positions
