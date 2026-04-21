@@ -31,7 +31,7 @@ def _register_defaults():
             lim=1,
             contour_dir=-1,
             keyword="Condensation",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["t_sh_hot"] / ts["t_cool_mix"]
         ),
 
@@ -42,7 +42,7 @@ def _register_defaults():
             lim=1,
             contour_dir=-1,
             keyword="Advection$>$Conduction",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["t_cond_cold"] / ts["t_sh_hot"]
         ),
 
@@ -53,7 +53,7 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Diffusion mixing layer",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["t_cond_mix"] / ts["t_sh_hot"]
         ),
 
@@ -64,7 +64,7 @@ def _register_defaults():
             lim=1,
             contour_dir=-1,
             keyword="Viscous cooling front",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["t_cool_mix"] / ts["t_visMHD_hot"]
         ),
 
@@ -75,7 +75,7 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Diffusion of the cold gas",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["t_cond_cold"] / ts["t_cool_mix"]
         ),
 
@@ -86,7 +86,7 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Diffusion of the mixing-layer",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["t_cond_mix"] / ts["t_cool_mix"]
         ),
 
@@ -97,7 +97,7 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="rocket effect",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["eta0_cold"]
         ),
 
@@ -108,7 +108,7 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="radiation-shielded",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["eta_i_cold"]
         ),
 
@@ -119,7 +119,7 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword=r"$\rm \upsilon$",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["tI"] / ts["t_sh_hot"]
         ),
 
@@ -130,7 +130,7 @@ def _register_defaults():
             lim=100,
             contour_dir=-1,
             keyword="Turbulent",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["t_visMHD_hot"] / ts["t_adv_hot"]
         ),
 
@@ -141,7 +141,7 @@ def _register_defaults():
             lim=100,
             contour_dir=-1,
             keyword="B-field diffusion",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["t_amb_cold"] / ts["t_adv_hot"]
         ),
 
@@ -152,7 +152,7 @@ def _register_defaults():
             lim=1,
             contour_dir=-1,
             keyword="Rarefied gas",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["Kn"]
         ),
 
@@ -163,7 +163,7 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Cold stream heating",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["t_heat_stream_cold"] / ts["t_cool_mix"]
         ),
         
@@ -174,7 +174,7 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Cold stream heating",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["t_heat_stream_mix"] / ts["t_cool_mix"]
         ),
 
@@ -185,7 +185,7 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Cold stream heating",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["t_heat_coul_e_mix"] / ts["t_cool_mix"]
         ),
         
@@ -196,7 +196,7 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Cold stream heating",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["t_heat_coul_e_cold"] / ts["t_cool_mix"]
         ),
 
@@ -207,7 +207,7 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Cold stream heating",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["t_heat_coul_p_cold"] / ts["t_cool_mix"]
         ),
         
@@ -218,7 +218,7 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Stream evaporation",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["t_heat_coul_p_mix"] / ts["t_cool_mix"]
         ),        
         
@@ -229,7 +229,7 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Cold stream heating",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["t_heat_pp_cold"] / ts["t_cool_mix"]
         ),
         
@@ -240,7 +240,7 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Stream evaporation",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["t_heat_pp_mix"] / ts["t_cool_mix"]
         ),
         
@@ -251,7 +251,7 @@ def _register_defaults():
             lim=1,
             contour_dir=-1,
             keyword="Advection $>$ evaporation",
-            lstyle= "-",
+            lstyle = '-',
             formula=lambda ts: ts["t_heat_coul_p_mix"] / ts["t_adv_hot"]
         ),
         
