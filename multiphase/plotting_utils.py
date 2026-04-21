@@ -1,6 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from itertools import permutations
+from tqdm import tqdm
 
 # ==========================================================
 # ------------------ Helper functions ---------------------
@@ -233,69 +234,6 @@ def compute_label_indices(CS, dim_to_plot, dim=None, fig=None, s_pos_init=None,
 # ==========================================================
 # ------------------ Multi-pass refinement ----------------
 # ==========================================================
-
-def multi_pass_refinement0(CS, dim_to_plot, max_passes=1000, dim = None, fig=None, **kwargs):
-    """
-    Multi-pass label optimization using different label orders.
-    
-    Parameters
-    ----------
-    CS : dict
-        Contour sets (each with a single level)
-    dim_to_plot : list
-        Keys of the contours to place labels
-    max_passes : int
-        Maximum number of passes (limits number of permutations)
-    **kwargs : passed to compute_label_indices
-    
-    Returns
-    -------
-    best_label_indices : dict
-        Optimal label indices along contour segments
-    """
-    best_label_indices = None
-    best_order = None
-    best_cost = np.inf
-
-    # Generate all permutations of label orders
-    label_orders = list(permutations(dim_to_plot))
-    if len(label_orders) > max_passes:
-        np.random.shuffle(label_orders)
-        label_orders = label_orders[:max_passes]
-
-    for order_idx, order in enumerate(label_orders):
-        # Greedy initialization based on this order
-        s_pos_init = initialize_greedy_positions(CS, order, restart_index=order_idx)
-        label_indices = compute_label_indices(CS, order, dim=dim, fig=fig, s_pos_init=s_pos_init, **kwargs)
-
-        # Evaluate cost (repulsion + curvature)
-        cost = 0.0
-        positions = {}
-        label_sizes = {}
-        for k in order: 
-            seg = max(CS[k].allsegs[0], key=lambda s: s.shape[0])
-            idx = label_indices[k]
-            positions[k] = seg[idx]
-            
-            keyword = dim['meta'][k].keyword if dim else r"Long fiducial keyword sentence here"
-            label_sizes[k] = get_label_size(fig, keyword, fontsize=7)
-
-        for i, ki in enumerate(order):
-            for j, kj in enumerate(order):
-                if i >= j:
-                    continue
-                d = np.linalg.norm(positions[ki] - positions[kj])
-                min_dist = label_sizes[ki] + label_sizes[kj]
-                if d < min_dist:
-                    cost += (min_dist - d)**2
-
-        if cost < best_cost:
-            best_cost = cost
-            best_label_indices = label_indices
-            best_order = order
-
-    return best_label_indices, best_order
-
 def multi_pass_refinement(CS, dim_to_plot, max_passes=1000, dim=None, fig=None, **kwargs):
     """
     Multi-pass label optimization using different label orders, based on a cost function
@@ -328,7 +266,9 @@ def multi_pass_refinement(CS, dim_to_plot, max_passes=1000, dim=None, fig=None, 
         np.random.shuffle(label_orders)
         label_orders = label_orders[:max_passes]
 
-    for order_index, order in enumerate(label_orders):
+    #for order_index, order in enumerate(label_orders):
+    for order_index, order in tqdm(enumerate(label_orders), total=len(label_orders), desc="Keep calm, plotting in progress:"):
+     
         # Initialize label positions greedily based on this order
         s_pos_init = initialize_greedy_positions(CS, order, restart_index=order_index)
         
