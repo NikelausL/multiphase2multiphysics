@@ -379,6 +379,7 @@ def t_heat_stream(T, n, rho, L_c, B, cfg):
     
     return t_stream
 
+
 @register_timescale("t_heat_coul_p", phases=("cold", "mix"))
 def t_heat_coul_p(n, ne, T, cfg):
     """
@@ -414,9 +415,85 @@ def t_heat_coul_p(n, ne, T, cfg):
     # Coulomb energy loss rate per proton
     coeff = 4.0 * np.pi * cst.e_cgs**4 * ln_Lambda / cst.me_cgs
     dE_dt = coeff * ne / v_p
+        
+    # Heating rate = CR density × energy loss rate
+    Q_coul = cfg.n_CR * dE_dt*1e4
+    
+    # Thermal energy density
+    e_thermal = n * cst.kb_cgs * T / (cst.gamma_cgs - 1.0)
+    
+    # Heating timescale
+    t_heat = e_thermal / Q_coul
+    
+    
+    
+    
+    """
+    E_CR_cgs = cfg.E_CR_eV * cst.eV_cgs
+    
+    ln_Lambda = 30.0 #Coulomb logarithm approximate value
+    
+    # Electron kinematics
+    E_rest_e = cst.me_cgs * cst.c_light_cgs**2
+    gamma_e = 1.0 + E_CR_cgs / E_rest_e
+    beta_e = np.sqrt(1.0 - 1.0 / gamma_e**2)
+    
+    # Coulomb losses (all goes to heating)
+    coeff_coul = 4.0 * np.pi * cst.e_cgs**4 * ln_Lambda / (cst.me_cgs * cst.c_light_cgs)
+    dE_dt_coul = coeff_coul * ne * gamma_e / beta_e
+    
+    # Use same n_CR as proxy (user can adjust K_pe ratio in config)
+    n_CR_p = cfg.n_CR * 1 #Electron to proton ratio to get number density of CR electrons
+    
+    Q_heat_e = n_CR_p * dE_dt_coul
+    
+    # Thermal energy
+    e_thermal = n * cst.kb_cgs * T / (cst.gamma_cgs - 1.0)
+    
+    t_heat = e_thermal / Q_heat_e"""
+    
+    return t_heat
+"""
+@register_timescale("t_heat_coul_p", phases=("cold", "mix"))
+def t_heat_coul_p(n, ne, T, cfg):  
+    ""
+    Coulomb cooling timescale for CR protons at radius rk (kpc).
+    Implements (Jacob & Pfrommer-style) Coulomb loss rate:
+    b_coul,p = (3 σ_T n_e m_e c^3 / (2 β)) * A_p
+    with
+    A_p = ln( 2 γ m_e c^2 β^2 / (ħ ω_pl) ) - β^2 / 2 ,
+    where ω_pl^2 = 4π e^2 n_e / m_e and n_e is the electron number
+    density corresponding to the local gas density.
+    ""
+        
+    # Proton kinetic energy -> gamma, beta    
+    E_CR_cgs = cfg.E_CR_eV * cst.eV_cgs
+    E_rest_p = cst.mp_cgs * cst.c_light_cgs**2
+    gamma_p = 1.0 + E_CR_cgs / E_rest_p
+        
+    
+    beta_p = np.sqrt(1.0 - 1.0 / gamma_p**2)
+    
+    # Plasma frequency ω_pl = sqrt(4π e^2 ne / me)
+    omega_pl = np.sqrt(4.0 * np.pi *cst.e_cgs**2 * ne / cst.me_cgs)  # [1/s]
+    
+    # Coulomb logarithm A_p
+    # numerator and denominator are energies -> ratio is dimensionless
+    num = 2.0 * gamma_p * cst.me_cgs * cst.c_light_cgs**2 * beta_p**2
+    den = cst.h_cgs * omega_pl / (2*np.pi)
+    arg = (num / den)
+    
+    A_p = np.log(arg) - 0.5 * beta_p**2
+    
+    print(rf'gamma_p = {gamma_p}')
+    
+    # b_coul,p = (3 σ_T n_e m_e c^3 / 2β) A_p [erg/s]
+    sigma_T = 6.6524*1e-25#1.97*1e-31
+    prefac = 3.0 * sigma_T * ne * cst.me_cgs * cst.c_light_cgs**3 / (2.0 * beta_p)
+    b_coul = prefac * A_p
     
     # Heating rate = CR density × energy loss rate
-    Q_coul = cfg.n_CR * dE_dt
+    Q_coul = cfg.n_CR * b_coul
     
     # Thermal energy density
     e_thermal = n * cst.kb_cgs * T / (cst.gamma_cgs - 1.0)
@@ -425,6 +502,70 @@ def t_heat_coul_p(n, ne, T, cfg):
     t_heat = e_thermal / Q_coul
     
     return t_heat
+
+
+def t_coul_p(E, rk):
+    
+    Coulomb cooling timescale for CR protons at radius rk (kpc).
+    Implements (Jacob & Pfrommer-style) Coulomb loss rate:
+    b_coul,p = (3 σ_T n_e m_e c^3 / (2 β)) * A_p
+    with
+    A_p = ln( 2 γ m_e c^2 β^2 / (ħ ω_pl) ) - β^2 / 2 ,
+    where ω_pl^2 = 4π e^2 n_e / m_e and n_e is the electron number
+    density corresponding to the local gas density.
+    
+    # Gas density and electron density
+    rho_g = self.interp_density(rk) * (u.g / u.cm**3)
+    # local gas density
+    if (rho_g <= 0 * u.g/u.cm**3) or (not np.isfinite(rho_g.value)):
+        return np.inf * u.s
+    
+    # ne ≈ 0.88 ρ / m_p (for X_H ≈ 0.76)
+    n_e = 0.88 * (rho_g / const.m_p)      # [cm^-3]
+    
+    # Proton kinetic energy -> gamma, beta
+    E_erg = E.to("erg")
+    gamma = 1.0 + (E_erg / (const.m_p * const.c**2))    # dimensionless quantity
+    gamma = gamma.decompose()
+    
+    # Guard against numerical issues at low energies
+    if gamma.value <= 1.0:
+        return np.inf * u.s
+    
+    beta2 = 1.0 - 1.0 / gamma**2
+    
+    beta2_val = np.clip(beta2.value, 1e-8,1.0)          # dimensionless
+    beta = np.sqrt(beta2_val)
+    
+    # Plasma frequency ω_pl = sqrt(4π e^2 ne / me)
+    omega_pl = np.sqrt(4.0 * np.pi * const.e.esu**2 * n_e / const.m_e)  # [1/s]
+    
+    # Coulomb logarithm A_p
+    # numerator and denominator are energies -> ratio is dimensionless
+    num = 2.0 * gamma.value * const.m_e * const.c**2 * beta2_val
+    den = const.hbar * omega_pl
+    arg = (num / den).decompose().value
+    
+    # Avoid non-physical values
+    if (arg <= 1.0) or (not np.isfinite(arg)): 
+        return np.inf * u.s
+    
+    A_p = np.log(arg) - 0.5 * beta2_val
+    if A_p <= 0.0:
+        return np.inf * u.s
+    
+    # b_coul,p = (3 σ_T n_e m_e c^3 / 2β) A_p [erg/s]
+    prefac = 3.0 * const.sigma_T * n_e * const.m_e * const.c**3 / (2.0 * beta)
+    b_coul = (prefac * A_p).to("erg/s")
+    
+    # Timescale t_coul = E / |dE/dt|
+    t_coul = (E_erg / b_coul).to("s")
+
+return t_coul
+"""
+
+
+
 
 
 @register_timescale("t_heat_coul_e", phases=("cold", "mix"))
