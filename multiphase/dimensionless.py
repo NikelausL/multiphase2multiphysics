@@ -11,8 +11,7 @@ class DimensionlessNumber:
     lim: float = 1.0
     contour_dir: int = 1
     keyword: str = ""
-    keyword_loc: float = 1.0
-    z_order: float = 1.0
+    lstyle: str = ""
 
     def compute(self, ts):
         return self.formula(ts)
@@ -32,6 +31,7 @@ def _register_defaults():
             lim=1,
             contour_dir=-1,
             keyword="Condensation",
+            lstyle = '-',
             formula=lambda ts: ts["t_sh_hot"] / ts["t_cool_mix"]
         ),
 
@@ -42,6 +42,7 @@ def _register_defaults():
             lim=1,
             contour_dir=-1,
             keyword="Advection$>$Conduction",
+            lstyle = '-',
             formula=lambda ts: ts["t_cond_cold"] / ts["t_sh_hot"]
         ),
 
@@ -52,6 +53,7 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Diffusion mixing layer",
+            lstyle = '-',
             formula=lambda ts: ts["t_cond_mix"] / ts["t_sh_hot"]
         ),
 
@@ -62,6 +64,7 @@ def _register_defaults():
             lim=1,
             contour_dir=-1,
             keyword="Viscous cooling front",
+            lstyle = '-',
             formula=lambda ts: ts["t_cool_mix"] / ts["t_visMHD_hot"]
         ),
 
@@ -72,6 +75,7 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Diffusion of the cold gas",
+            lstyle = '-',
             formula=lambda ts: ts["t_cond_cold"] / ts["t_cool_mix"]
         ),
 
@@ -82,6 +86,7 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="Diffusion of the mixing-layer",
+            lstyle = '-',
             formula=lambda ts: ts["t_cond_mix"] / ts["t_cool_mix"]
         ),
 
@@ -92,6 +97,7 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="rocket effect",
+            lstyle = '-',
             formula=lambda ts: ts["eta0_cold"]
         ),
 
@@ -102,6 +108,7 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword="radiation-shielded",
+            lstyle = '-',
             formula=lambda ts: ts["eta_i_cold"]
         ),
 
@@ -112,6 +119,7 @@ def _register_defaults():
             lim=1,
             contour_dir=1,
             keyword=r"$\rm \upsilon$",
+            lstyle = '-',
             formula=lambda ts: ts["tI"] / ts["t_sh_hot"]
         ),
 
@@ -122,6 +130,7 @@ def _register_defaults():
             lim=100,
             contour_dir=-1,
             keyword="Turbulent",
+            lstyle = '-',
             formula=lambda ts: ts["t_visMHD_hot"] / ts["t_adv_hot"]
         ),
 
@@ -132,6 +141,7 @@ def _register_defaults():
             lim=100,
             contour_dir=-1,
             keyword="B-field diffusion",
+            lstyle = '-',
             formula=lambda ts: ts["t_amb_cold"] / ts["t_adv_hot"]
         ),
 
@@ -142,6 +152,7 @@ def _register_defaults():
             lim=1,
             contour_dir=-1,
             keyword="Rarefied gas",
+            lstyle = '-',
             formula=lambda ts: ts["Kn"]
         ),
         
