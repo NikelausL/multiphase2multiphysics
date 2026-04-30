@@ -1,50 +1,65 @@
 import numpy as np
 from dataclasses import dataclass
-from typing import Optional, Union
-
-ArrayLike = Union[np.ndarray, list, tuple]
 
 @dataclass
 class ParameterScan:
-    nH_c: ArrayLike
-    T_c: Optional[ArrayLike] = None
-    Chi: Optional[ArrayLike] = None
+    params: dict   # {"nH_c": ..., "T_c": ..., ...}
+    x_name: str
+    y_name: str
 
     def build_grid(self):
-        nH_c = np.asarray(self.nH_c)
+        arrays = {}
+        scalars = {}
 
-        is_T_array  = np.ndim(self.T_c)  == 1
-        is_Chi_array = np.ndim(self.Chi) == 1
+        # -----------------------------
+        # Separate arrays vs scalars
+        # -----------------------------
+        for key, val in self.params.items():
+            arr = np.asarray(val)
 
-        if is_T_array and is_Chi_array:
-            raise ValueError("Only one of Tc or Chi can be an array.")
+            if arr.ndim == 0:
+                scalars[key] = float(arr)
+            elif arr.ndim == 1:
+                arrays[key] = arr
+            else:
+                raise ValueError(f"{key} must be scalar or 1D array")
 
-        if not is_T_array and not is_Chi_array:
-            raise ValueError("One of Tc or Chi must be an array.")
+        # -----------------------------
+        # Validate axes
+        # -----------------------------
+        if self.x_name not in arrays or self.y_name not in arrays:
+            raise ValueError(
+                f"x='{self.x_name}' and y='{self.y_name}' must be varying parameters"
+            )
 
-        if is_T_array:
-            T_c = np.asarray(self.T_c)
-            Chi = float(self.Chi)
+        x_arr = arrays[self.x_name]
+        y_arr = arrays[self.y_name]
 
-            nH_2D = nH_c[:, None] * np.ones_like(T_c)[None, :]
-            T_2D  = np.ones_like(nH_c)[:, None] * T_c[None, :]
-            Chi_2D = Chi * np.ones_like(nH_2D)
+        # -----------------------------
+        # Build meshgrid
+        # -----------------------------
+        X, Y = np.meshgrid(x_arr, y_arr, indexing="ij")
 
-            varied = "T"
+        grid = {}
 
-        else:
-            Chi = np.asarray(self.Chi)
-            T_c  = float(self.T_c)
+        # assign varying axes
+        grid[self.x_name] = X
+        grid[self.y_name] = Y
 
-            nH_2D = nH_c[:, None] * np.ones_like(Chi)[None, :]
-            Chi_2D = np.ones_like(nH_c)[:, None] * Chi[None, :]
-            T_2D  = T_c * np.ones_like(nH_2D)
+        # assign other parameters
+        for key in self.params:
+            if key == self.x_name or key == self.y_name:
+                continue
 
-            varied = "Xi"
+            val = self.params[key]
 
-        return {
-            "nH_c": nH_2D,
-            "T_c": T_2D,
-            "Chi": Chi_2D,
-            "varied": varied
-        }
+            if key in scalars:
+                grid[key] = scalars[key] * np.ones_like(X)
+            else:
+                raise ValueError(
+                    f"Only two parameters can vary (got extra array: {key})"
+                )
+
+        grid["varied"] = (self.x_name, self.y_name)
+
+        return grid
