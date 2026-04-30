@@ -5,30 +5,39 @@ from .physics.timescales import TIMESCALE_REGISTRY
 from .physics.phases import build_phases
 
 import numpy as np
-import inspect
 
 
 class MultiphaseModel:
-    def __init__(self, config, nH, T_c, Chi):
-        self.cfg = config
-        self.nH = nH
-        self.T_c = T_c
-        self.Chi = Chi        
-        
-    def run(self):
-        # -------------------------------------------------
-        # Build parameter grid
-        # -------------------------------------------------
-        scan = ParameterScan(
-            nH_c=self.nH,
-            T_c=self.T_c,
-            Chi=self.Chi
-        )
 
+    def __init__(self, config):
+        self.cfg = config
+
+    def run(self):
+
+        # -------------------------------------------------
+        # Extract parameters from config
+        # -------------------------------------------------
+        params = {
+            name: p.value for name, p in self.cfg.params.items()
+        }
+
+        # -------------------------------------------------
+        # Determine axes
+        # -------------------------------------------------
+        x_name, y_name = self.cfg.get_axis_parameters()
+
+        # -------------------------------------------------
+        # Build grid
+        # -------------------------------------------------
+        scan = ParameterScan(params, x_name, y_name)
         grid = scan.build_grid()
+
+        # unpack commonly used variables
         nH_c = grid["nH_c"]
         T_c  = grid["T_c"]
         Chi  = grid["Chi"]
+        L_c  = grid["L_c"]
+        Mach = grid["Mach"]
 
         # -------------------------------------------------
         # Build thermodynamic phases
@@ -36,18 +45,19 @@ class MultiphaseModel:
         phases = build_phases(nH_c, T_c, Chi, self.cfg)
 
         # -------------------------------------------------
-        # Cloud structure scale (cold phase reference)
+        # Cloud structure scale
         # -------------------------------------------------
         cold = phases["cold"]
-        Lj = structure.L_jeans(
-            cold.rho,
-            cold.cs
-        )        
-        
-        if self.cfg.Lc== 0.0:
-            L_c = Lj / self.cfg.NL
+        Lc_value = self.cfg.get("L_c")
+        if np.isscalar(Lc_value) and Lc_value == 0.0:
+            # Compute L_c from Jeans length            
+            Lj = structure.L_jeans(
+                cold.rho,
+                cold.cs
+            )
+            L_c = Lj / self.cfg.get("NL")
         else:
-            L_c = self.cfg.Lc * np.ones_like(nH_c)
+            L_c = grid["L_c"]
 
         # -------------------------------------------------
         # Mean free path and Knudsen number
@@ -62,19 +72,23 @@ class MultiphaseModel:
         Kn = L_mfp / L_c * 100
 
         # -------------------------------------------------
-        # Compute timescales
+        # Timescales
         # -------------------------------------------------
-        times_cales = compute_all_timescales(phases, L_c, Chi, self.cfg)
+        times_cales = compute_all_timescales(phases, L_c, Chi,Mach, self.cfg)
         times_cales["Kn"] = Kn
-        
+
         # -------------------------------------------------
-        # Compute dimensionless numbers
+        # Dimensionless numbers
         # -------------------------------------------------
-        dim = compute_dimensionless(times_cales,self.cfg)
+        dim = compute_dimensionless(times_cales, self.cfg)
 
         return grid, L_c, dim
-    
-def compute_all_timescales(phases, L_c, Chi, cfg):
+
+
+# ==========================================================
+# Timescales helper
+# ==========================================================
+def compute_all_timescales(phases, L_c, Chi, Mach, cfg):
 
     results = {}
 
@@ -94,13 +108,15 @@ def compute_all_timescales(phases, L_c, Chi, cfg):
                 "B": phase.B,
                 "L_c": L_c,
                 "Chi": Chi,
+                "Mach": Mach,
                 "cfg": cfg,
                 "phase_name": phase_name
             }
 
             try:
                 results[f"{ts_name}_{phase_name}"] = ts_obj.compute(context)
-            except Exception:
-                continue
+            except Exception as e:
+                print(f"[WARNING] {ts_name}_{phase_name} failed: {e}")
+                results[f"{ts_name}_{phase_name}"] = np.full_like(L_c, np.nan)
 
     return results
