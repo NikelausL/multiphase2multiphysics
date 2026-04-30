@@ -52,49 +52,49 @@ def t_sc(cs, L_c):
     return L_c / cs
 
 @register_timescale("t_KH", phases=("hot",))
-def t_KH(cs, L_c, cfg, *,k=10):
+def t_KH(cs, L_c, Mach, cfg, *,k=10):
     """
     Kelvin-Helmholtz time [cgs]
     inputs:
         - cs : sound speed in the phase gas
         - L_c: cold gas characteristic scale
         - k: fiducial wave number of the instability
-        - cfg.Mach: flow Mach number        
+        - Mach: flow Mach number        
     outputs:
         - Kelvin-Helmholtz time
     """
-    return L_c / (cfg.Mach * cs * k)
+    return L_c / (Mach * cs * k)
 
 @register_timescale("t_sh", phases=("hot",))
-def t_sh(cs, L_c, Chi, cfg):
+def t_sh(cs, L_c, Chi, Mach, cfg):
     """
     Shearing time [cgs]
     inputs:
         - cs_c : sound speed in the cold gas
         - L: cold gas characteristic scale
-        - cfg.Mach: flow Mach number        
+        - Mach: flow Mach number        
     outputs:
         - shearing time
     """
     
-    Mtot = cfg.Mach*np.sqrt(Chi)/(np.sqrt(Chi)+1)
+    Mtot = Mach*np.sqrt(Chi)/(np.sqrt(Chi)+1)
     alpha = 0.21*(0.8*np.exp(-3*Mtot)+0.2)    
-    return L_c/(cfg.Mach * cs)/alpha
+    return L_c/(Mach * cs)/alpha
 
 
 @register_timescale("t_adv", phases=("hot",))
-def t_adv(cs, L_c, cfg):
+def t_adv(cs, L_c, Mach, cfg):
     """
     Dynamical time [cgs]
     inputs:
         - cs_c : sound speed in the cold gas
         - L: cold gas characteristic scale
-        - cfg.Mach: flow Mach number        
+        - Mach: flow Mach number        
     outputs:
         - advection time
     """
     
-    return L_c / (cfg.Mach * cs)
+    return L_c / (Mach * cs)
 
 # ========================================================================================
 # Thermal conduction timescales
@@ -108,7 +108,7 @@ def t_cond(rho, T, L_c, Chi, m0, cfg, phase_name):
         - T: phase gas temperature
         - L: cold gas characteristic scale
         - Chi: temperature ratio Chi
-        - cfg.eps_cond: efficiency factor of the Spitzer conductivity  
+        - cfg.get('eps_cond'): efficiency factor of the Spitzer conductivity  
         - cfg.Phase_ion_frac: ionisation fraction          
     outputs:
         - conduction time for the phase gas 
@@ -120,10 +120,10 @@ def t_cond(rho, T, L_c, Chi, m0, cfg, phase_name):
         rho_mix = rho / np.sqrt(Chi)
         T_mix = T * np.sqrt(Chi)
         #Tcond = 0.5*(T*Chi+T*Chi)
-        conductivity = kappa_0*(cst.gamma_cgs-1)*(T_mix**2.5)*m0 / (rho_mix*cst.kb_cgs) * cfg.eps_cond
+        conductivity = kappa_0*(cst.gamma_cgs-1)*(T_mix**2.5)*m0 / (rho_mix*cst.kb_cgs) * cfg.get('eps_cond')
         t_L = L_c**2 / conductivity
     elif phase_name == "mix":
-        conductivity = kappa_0*(cst.gamma_cgs-1)*(T**2.5)*m0 / (rho*cst.kb_cgs) * cfg.eps_cond
+        conductivity = kappa_0*(cst.gamma_cgs-1)*(T**2.5)*m0 / (rho*cst.kb_cgs) * cfg.get('eps_cond')
         t_L =  (L_c*0.1)**2 / conductivity
     return t_L#* cfg.Phase_ion_frac[phase_name]
 
@@ -172,7 +172,7 @@ def t_visMHD(T,rho,nH,L_c,m0,cfg,phase_name):
         - L: cold gas characteristic scale 
         - m0: mean atomic mass
         - cfg.X: hydrogen mass fraction   
-        - cfg.eps: efficiency factor of the Spitzer conductivity 
+        - cfg.get('eps_cond'): efficiency factor of the Spitzer conductivity 
         - cfg.Phase_ion_frac: ionisation fraction    
     outputs:
         - MHD fluid viscous time in the phase 
@@ -181,7 +181,7 @@ def t_visMHD(T,rho,nH,L_c,m0,cfg,phase_name):
     dumb_factor = 1e10 # needed to avoid values below machine accuracy for intermediate calculation
     nu = (0.406*np.sqrt(m0)*np.power(cst.kb_cgs*T,5/2)
       /( np.power((nH+2*nHe)/(nH+nHe)*cst.e_cgs,4)*37) )
-    eta_MHD = nu / dumb_factor / rho * cfg.eps_cond * cfg.Phase_ion_frac[phase_name]
+    eta_MHD = nu / dumb_factor / rho * cfg.get('eps_cond') * cfg.Phase_ion_frac[phase_name]
     return np.square(L_c) / dumb_factor / eta_MHD
 
 
@@ -196,7 +196,7 @@ def eta(nH,T,cfg,L_c,type_rec='B'):
         - nH : cold gas hydrogen number density
         - T: cold gas temperature
         - L_c: cold gas characteristic scale 
-        - cfg.Fq: ionising photon flux [cm2 s^-1]
+        - cfg.get('Fq'): ionising photon flux [cm2 s^-1]
         - type_rec: recombination assumption (case A or B) 
     outputs:
         - eta
@@ -205,7 +205,7 @@ def eta(nH,T,cfg,L_c,type_rec='B'):
     alpha = alpha_H(Ti_,type_rec=type_rec)
     
     t_rec = 1./nH/alpha    
-    tI = 2*L_c *nH/cfg.Fq
+    tI = 2*L_c *nH/cfg.get('Fq')
     
     return tI / t_rec
 
@@ -217,7 +217,7 @@ def eta_i(nH,T,cfg,L_c,type_rec='B'):
         - nH : cold gas hydrogen number density
         - T: cold gas temperature
         - L_c: cold gas characteristic scale 
-        - cfg.Fq: ionising photon flux [cm2 s^-1]
+        - cfg.get('Fq'): ionising photon flux [cm2 s^-1]
         - type_rec: recombination assumption (case A or B) 
     outputs:
         - eta_i
@@ -229,7 +229,7 @@ def eta_i(nH,T,cfg,L_c,type_rec='B'):
     delta2 = np.square(Ti_ / T)
     delta2[delta2<1] = 1.
     
-    tI = 2*L_c *nH/cfg.Fq
+    tI = 2*L_c *nH/cfg.get('Fq')
     
     return tI / t_rec / delta2
 
