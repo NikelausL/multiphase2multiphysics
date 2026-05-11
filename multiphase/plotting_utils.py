@@ -45,7 +45,7 @@ def initialize_greedy_positions(CS, dim_to_plot, restart_index=0):
         # Spread initial positions along the contour
         num_contours = len(contour_keys)
         spread_factor = (i + restart_index) % num_contours
-        initial_positions[key] = 0.1 + 0.7 * (spread_factor) / max(num_contours - 1, 1)
+        initial_positions[key] = 0.1 + .7 * (spread_factor) / max(num_contours - 1, 1)
     
     return initial_positions
 
@@ -85,7 +85,7 @@ def get_label_size(fig, text, fontsize=7):
 
     return label_size
 
-def compute_label_safety_distance(label_size, min_label_size=0.14, max_label_size=0.34):
+def compute_label_safety_distance0(label_size, min_label_size=0.14, max_label_size=0.34):
     """
     Compute the safety distance factor for keeping labels within plot bounds, 
     adjusting based on the label size.
@@ -96,10 +96,182 @@ def compute_label_safety_distance(label_size, min_label_size=0.14, max_label_siz
     a = np.clip(a, 1., 1.9)
     
     return a
+def compute_label_safety_distance(label_size, keyword_size, keyword_offset, min_margin=0.02, max_margin=0.98):
+    """
+    Compute safety distance from plot boundaries.
+    Parameters
+    ----------
+    label_size : float        Approximate contour label size
+    keyword_size : float      Approximate keyword text size
+    keyword_offset : float    Distance of keyword from contour  (in data coordinates)
+    min_margin : float        Minimum allowed margin
+    max_margin : float        Maximum allowed margin
+
+    Returns
+    -------
+    d_safe : float      Recommended safety distance
+    """
+    # Effective annotation extent
+    annotation_extent = max(label_size, keyword_size + abs(keyword_offset))
+
+    # Convert to safety margin
+    d_safe = 1.2 * annotation_extent
+
+    # Clamp
+    d_safe = np.clip(d_safe,min_margin,max_margin)
+    return d_safe
 
 # ==========================================================
 # ------------------ Force-based optimization -------------
 # ==========================================================
+def compute_label_indices0(CS, dim_to_plot, dim=None, fig=None, s_pos_init=None,
+                          n_steps=500, base_lr=0.05,
+                          curvature_strength=1.6, curvature_dir_strength=0.8,
+                          repulsion_a=5.0):
+    """
+    Force-based label placement along contours with optimization for repulsion and curvature.
+
+    Parameters
+    ----------
+    CS : dict
+        Contour sets (each with a single level)
+    dim_to_plot : list
+        Keys of the contours to place labels
+    s_pos_init : dict or None
+        Initial positions along contours (0-1). If None, greedy initialization used.
+    n_steps : int
+        Number of optimization steps
+    base_lr : float
+        Base learning rate for gradient updates
+    curvature_strength : float
+        Weight of curvature repulsion
+    curvature_dir_strength : float
+        Weight of directional curvature repulsion
+    repulsion_a : float
+        Parameter controlling steepness of sigmoid repulsion
+
+    Returns
+    -------
+    label_indices : dict
+        Index along each contour segment where label should be placed
+    """
+    # -----------------------------
+    # Contour parametrization + label sizes
+    # -----------------------------
+    contours = {}
+    label_sizes = {}
+    keywords_sizes = {}
+    
+    for k in dim_to_plot:
+        # Select the largest segment of the contour
+        seg = max(CS[k].allsegs[0], key=lambda s: s.shape[0])
+        ds = np.sqrt(np.sum(np.diff(seg, axis=0)**2, axis=1))
+        arc = np.concatenate([[0], np.cumsum(ds)])
+        arc /= arc[-1] if arc[-1] != 0 else 1.0
+        contours[k] = (seg, arc)
+        
+        # Estimate label size based on the keyword length
+        keyword = dim['meta'][k].keyword if dim else r"Long fiducial keyword sentence here"
+        keywords_sizes[k] = get_label_size(fig, keyword, fontsize=7)
+        label = dim['meta'][k].label if dim else r"Fiducial label"
+        label_sizes[k] = get_label_size(fig, label, fontsize=7)
+
+    # -----------------------------
+    # Initialize positions
+    # -----------------------------
+    s_pos = s_pos_init.copy() if s_pos_init is not None else initialize_greedy_positions(CS, dim_to_plot, restart_index=0)
+    
+    keys = list(dim_to_plot)
+
+    # -----------------------------
+    # Optimization loop
+    # -----------------------------
+    for _ in range(n_steps):
+        # Store geometry and forces
+        positions, tangents, normals, curvatures, forces = {}, {}, {}, {}, {k: 0.0 for k in keys}
+
+        # Compute geometry
+        for k in keys:
+            seg, arc = contours[k]
+            s = s_pos[k]
+            idx = np.searchsorted(arc, s)
+            if len(seg)>3:
+                idx = np.clip(idx, 2, len(seg)-3)
+                pos = seg[idx]
+    
+                # Tangent vector
+                t = seg[idx+1] - seg[idx-1]
+                t_norm = np.linalg.norm(t)
+                t = t / t_norm if t_norm != 0 else t
+    
+                # Normal vector (2D assumption)
+                n = np.array([-t[1], t[0]])
+    
+                # Curvature (second derivative) and directional curvature
+                d2 = seg[idx+1] - 2*seg[idx] + seg[idx-1]
+                curvature = np.linalg.norm(d2)
+                d2_left = seg[idx] - seg[idx-1]
+                d2_right = seg[idx+1] - seg[idx]
+                curvature_dir = np.linalg.norm(d2_right) - np.linalg.norm(d2_left)
+                
+                positions[k], tangents[k], normals[k], curvatures[k] = pos, t, n, (curvature, curvature_dir)
+
+        # Repulsion forces (sigmoid)
+        for i, ki in enumerate(keys):
+            for j, kj in enumerate(keys):
+                if i >= j:
+                    continue
+                d = positions[ki] - positions[kj]
+                dist = np.linalg.norm(d) + 1e-6
+                min_dist_lb = label_sizes[ki] + label_sizes[kj]
+                if dist < min_dist_lb:
+                    f_mag = 5 / (1 + np.exp(min_dist_lb*(dist - min_dist_lb)))
+                    f_vec = f_mag * d / dist
+                    forces[ki] += np.dot(f_vec, tangents[ki]) + np.dot(f_vec, normals[ki])
+                    forces[kj] -= np.dot(f_vec, tangents[kj]) + np.dot(f_vec, normals[kj])
+                min_dist_kw = keywords_sizes[ki] + keywords_sizes[kj]
+                if dist < min_dist_kw:
+                    f_mag = 1 / (1 + np.exp(min_dist_kw*(dist - min_dist_kw)))
+                    f_vec = f_mag * d / dist
+                    forces[ki] += np.dot(f_vec, tangents[ki]) + np.dot(f_vec, normals[ki])
+                    forces[kj] -= np.dot(f_vec, tangents[kj]) + np.dot(f_vec, normals[kj])
+
+        # Curvature-aware forces
+        for k in keys:
+            curvature, curvature_dir = curvatures[k]
+            forces[k] -= curvature_strength * curvature
+            forces[k] -= curvature_dir_strength * curvature_dir
+            
+        # Adaptive learning rate
+        for k in keys:
+            seg, arc = contours[k]
+            lr = base_lr * (arc[-1] - arc[0])
+            s_pos[k] += lr * forces[k]
+            #d_ = keywords_sizes[k] *  compute_label_safety_distance(keywords_sizes[k] )
+            if dim:
+                dim_meta = dim['meta'][k]            
+                keyword_offset = (dim_meta.contour_dir*0.025*(np.max(seg[:, 1]) - np.min(seg[:, 1])))
+            else:
+                keyword_offset = 0.0            
+            d_safe = compute_label_safety_distance(label_sizes[k],keywords_sizes[k],keyword_offset)
+            
+            s_pos[k] = np.clip(s_pos[k], d_safe, 1.0 - d_safe)
+
+        # Apply vertical shift (dy) to account for keyword text position
+        for k in keys:
+            if dim:
+                dim_meta = dim['meta'][k]
+                offset_scale = dim_meta.contour_dir * 0.025 * (np.max(seg[:, 1]) - np.min(seg[:, 1]))
+            else:
+                offset_scale = 0.
+            dy = offset_scale            
+            s_pos[k] += dy
+
+    # Convert s_pos to indices
+    label_indices = {k: np.clip(np.searchsorted(arc, s_pos[k]), 0, len(seg)-1) for k, (seg, arc) in contours.items()}
+
+    return label_indices
+
 def compute_label_indices(CS, dim_to_plot, dim=None, fig=None, s_pos_init=None,
                           n_steps=500, base_lr=0.05,
                           curvature_strength=1.6, curvature_dir_strength=0.8,
@@ -136,6 +308,7 @@ def compute_label_indices(CS, dim_to_plot, dim=None, fig=None, s_pos_init=None,
     # -----------------------------
     contours = {}
     label_sizes = {}
+    keywords_sizes = {}
     
     for k in dim_to_plot:
         # Select the largest segment of the contour
@@ -147,7 +320,9 @@ def compute_label_indices(CS, dim_to_plot, dim=None, fig=None, s_pos_init=None,
         
         # Estimate label size based on the keyword length
         keyword = dim['meta'][k].keyword if dim else r"Long fiducial keyword sentence here"
-        label_sizes[k] = get_label_size(fig, keyword, fontsize=7)
+        keywords_sizes[k] = get_label_size(fig, keyword, fontsize=7)
+        label = dim['meta'][k].label if dim else r"Fiducial label"
+        label_sizes[k] = get_label_size(fig, label, fontsize=7)
 
     # -----------------------------
     # Initialize positions
@@ -161,46 +336,92 @@ def compute_label_indices(CS, dim_to_plot, dim=None, fig=None, s_pos_init=None,
     # -----------------------------
     for _ in range(n_steps):
         # Store geometry and forces
-        positions, tangents, normals, curvatures, forces = {}, {}, {}, {}, {k: 0.0 for k in keys}
+        positions_label, positions_keyword, tangents, normals, curvatures, forces= {}, {}, {}, {}, {}, {k: 0.0 for k in keys}
 
         # Compute geometry
         for k in keys:
             seg, arc = contours[k]
             s = s_pos[k]
             idx = np.searchsorted(arc, s)
-            idx = np.clip(idx, 2, len(seg)-3)
-            pos = seg[idx]
-
-            # Tangent vector
-            t = seg[idx+1] - seg[idx-1]
-            t_norm = np.linalg.norm(t)
-            t = t / t_norm if t_norm != 0 else t
-
-            # Normal vector (2D assumption)
-            n = np.array([-t[1], t[0]])
-
-            # Curvature (second derivative) and directional curvature
-            d2 = seg[idx+1] - 2*seg[idx] + seg[idx-1]
-            curvature = np.linalg.norm(d2)
-            d2_left = seg[idx] - seg[idx-1]
-            d2_right = seg[idx+1] - seg[idx]
-            curvature_dir = np.linalg.norm(d2_right) - np.linalg.norm(d2_left)
-            
-            positions[k], tangents[k], normals[k], curvatures[k] = pos, t, n, (curvature, curvature_dir)
+            if len(seg)>3:
+                idx = np.clip(idx, 2, len(seg)-3)
+                
+                # label position on contours
+                pos = seg[idx]
+    
+                # Tangent vector
+                t = seg[idx+1] - seg[idx-1]
+                t_norm = np.linalg.norm(t)
+                t = t / t_norm if t_norm != 0 else t
+    
+                # Normal vector (2D assumption)
+                n = np.array([-t[1], t[0]])
+                
+                # keyword position offsetted
+                if dim:
+                    dim_meta = dim['meta'][k]                
+                    offset_scale = (dim_meta.contour_dir* 0.025*(np.max(seg[:, 1]) - np.min(seg[:, 1])))
+                else:
+                    offset_scale = 0.0
+                pos_kw = pos + offset_scale*n
+    
+                # Curvature (second derivative) and directional curvature
+                d2 = seg[idx+1] - 2*seg[idx] + seg[idx-1]
+                curvature = np.linalg.norm(d2)
+                d2_left = seg[idx] - seg[idx-1]
+                d2_right = seg[idx+1] - seg[idx]
+                curvature_dir = np.linalg.norm(d2_right) - np.linalg.norm(d2_left)
+                
+                positions_label[k], positions_keyword[k], tangents[k], normals[k], curvatures[k] = pos, pos_kw, t, n, (curvature, curvature_dir)
 
         # Repulsion forces (sigmoid)
-        for i, ki in enumerate(keys):
-            for j, kj in enumerate(keys):
+        for i, ki in enumerate(keys):        
+            for j, kj in enumerate(keys):        
                 if i >= j:
                     continue
-                d = positions[ki] - positions[kj]
+                # min distance repulsion factor
+                min_fac = 1.1
+                # LABEL to LABEL
+                d = positions_label[ki] - positions_label[kj]        
+                dist = np.linalg.norm(d) + 1e-6        
+                min_dist = min_fac*(label_sizes[ki]+ label_sizes[kj])
+                #if dist < 3*min_dist:        
+                f_mag = 1.0 / (1.0 + np.exp(repulsion_a* min_dist* (dist - min_dist)))
+                f_vec = f_mag * d / dist
+                # tangent projection contribution
+                forces[ki] += np.dot(f_vec, tangents[ki])
+                forces[kj] -= np.dot(f_vec, tangents[kj])
+        
+                # KEYWORD to KEYWORD
+                d = positions_keyword[ki] - positions_keyword[kj]
+                dist = np.linalg.norm(d) + 1e-6        
+                min_dist = min_fac*(keywords_sizes[ki] + keywords_sizes[kj])                
+                #if dist < 3*min_dist:        
+                f_mag = 1.0 / (1.0 + np.exp(repulsion_a * min_dist * (dist - min_dist) ))
+                f_vec = f_mag * d / dist        
+                forces[ki] += np.dot(f_vec, tangents[ki])
+                forces[kj] -= np.dot(f_vec, tangents[kj])
+        
+                # LABEL to KEYWORD
+                d = positions_label[ki] - positions_keyword[kj]
+                dist = np.linalg.norm(d) + 1e-6        
+                min_dist = min_fac*(label_sizes[ki] + keywords_sizes[kj])
+        
+                #if dist < 3*min_dist:        
+                f_mag = 1.0 / (1.0 + np.exp(repulsion_a*min_dist*(dist - min_dist)))
+                f_vec = f_mag * d / dist        
+                forces[ki] += np.dot(f_vec, tangents[ki])
+                forces[kj] -= np.dot(f_vec, tangents[kj])
+        
+                # KEYWORD to LABEL
+                d = positions_keyword[ki] - positions_label[kj]
                 dist = np.linalg.norm(d) + 1e-6
-                min_dist = label_sizes[ki] + label_sizes[kj]
-                if dist < min_dist:
-                    f_mag = 1 / (1 + np.exp(min_dist*(dist - min_dist)))
-                    f_vec = f_mag * d / dist
-                    forces[ki] += np.dot(f_vec, tangents[ki]) + np.dot(f_vec, normals[ki])
-                    forces[kj] -= np.dot(f_vec, tangents[kj]) + np.dot(f_vec, normals[kj])
+                min_dist = min_fac*(keywords_sizes[ki] + label_sizes[kj])
+                #if dist < 3*min_dist:
+                f_mag = 1.0 / (1.0 + np.exp(repulsion_a*min_dist*(dist - min_dist)))
+                f_vec = f_mag * d / dist
+                forces[ki] += np.dot(f_vec, tangents[ki])
+                forces[kj] -= np.dot(f_vec, tangents[kj])
 
         # Curvature-aware forces
         for k in keys:
@@ -213,9 +434,9 @@ def compute_label_indices(CS, dim_to_plot, dim=None, fig=None, s_pos_init=None,
             seg, arc = contours[k]
             lr = base_lr * (arc[-1] - arc[0])
             s_pos[k] += lr * forces[k]
-            d_ = label_sizes[k] *  compute_label_safety_distance(label_sizes[k] )
+            d_ = keywords_sizes[k] #"""*  compute_label_safety_distance(keywords_sizes[k] )"""
             s_pos[k] = np.clip(s_pos[k], d_, 1.0 - d_)
-
+        """
         # Apply vertical shift (dy) to account for keyword text position
         for k in keys:
             if dim:
@@ -224,7 +445,7 @@ def compute_label_indices(CS, dim_to_plot, dim=None, fig=None, s_pos_init=None,
             else:
                 offset_scale = 0.
             dy = offset_scale            
-            s_pos[k] += dy
+            s_pos[k] += dy"""
 
     # Convert s_pos to indices
     label_indices = {k: np.clip(np.searchsorted(arc, s_pos[k]), 0, len(seg)-1) for k, (seg, arc) in contours.items()}
@@ -234,7 +455,7 @@ def compute_label_indices(CS, dim_to_plot, dim=None, fig=None, s_pos_init=None,
 # ==========================================================
 # ------------------ Multi-pass refinement ----------------
 # ==========================================================
-def multi_pass_refinement(CS, dim_to_plot, max_passes=1000, dim=None, fig=None, **kwargs):
+def multi_pass_refinement(CS, dim_to_plot,Fast_plot, max_passes=1000, dim=None, fig=None, **kwargs):
     """
     Multi-pass label optimization using different label orders, based on a cost function
     that incorporates both label repulsion and curvature.
@@ -273,19 +494,33 @@ def multi_pass_refinement(CS, dim_to_plot, max_passes=1000, dim=None, fig=None, 
         s_pos_init = initialize_greedy_positions(CS, order, restart_index=order_index)
         
         # Compute label indices for the current order
-        label_indices = compute_label_indices(CS, order, dim=dim, fig=fig, s_pos_init=s_pos_init, **kwargs)
-
+        if Fast_plot is False:
+            label_indices = compute_label_indices(CS, order, dim=dim, fig=fig, s_pos_init=s_pos_init, **kwargs)
+        else:
+            label_indices = compute_label_indices(CS, order, dim=dim, fig=fig, s_pos_init=s_pos_init,
+                                      n_steps=1, base_lr=0.05,
+                                      curvature_strength=1.6, curvature_dir_strength=0.8,
+                                      repulsion_a=5.0)
         # Evaluate the cost based on repulsion and curvature
         cost = 0.0
         positions = {}
         label_sizes = {}
+        keyword_sizes = {}        
+        label_sizes_tot = 0.
+        keyword_sizes_tot = 0.
 
         for k in order: 
             seg = max(CS[k].allsegs[0], key=lambda s: s.shape[0])
             idx = label_indices[k]
             positions[k] = seg[idx]
             keyword = dim['meta'][k].keyword if dim else ""
-            label_sizes[k] = get_label_size(fig, keyword, fontsize=7)
+            keyword_sizes[k] = get_label_size(fig, keyword, fontsize=7)
+            keyword_sizes_tot += keyword_sizes[k]
+            
+            label = dim['meta'][k].label if dim else "Fiducial label"
+            label_sizes[k] = get_label_size(fig, label, fontsize=7)
+            
+            label_sizes_tot += label_sizes[k]
 
         # Compute the repulsion cost for label pairs
         for i, ki in enumerate(order):
@@ -294,8 +529,13 @@ def multi_pass_refinement(CS, dim_to_plot, max_passes=1000, dim=None, fig=None, 
                     continue
                 d = np.linalg.norm(positions[ki] - positions[kj])
                 min_dist = label_sizes[ki] + label_sizes[kj]
+                weight = 0.5*min_dist / label_sizes_tot
                 if d < min_dist:
                     cost += (min_dist - d) ** 2
+                min_dist = keyword_sizes[ki] + keyword_sizes[kj]
+                weight = 0.5*min_dist / label_sizes_tot
+                if d < min_dist:
+                    cost += weight*(min_dist - d) ** 2
 
         # Update best configuration if the current one has lower cost
         if cost < best_cost:
@@ -329,14 +569,15 @@ if __name__ == "__main__":
         CS[f"{i}"] = ax.contour(x, y, Z[i], levels=[Z_lim], linewidths=1.2)
 
     # Compute optimal label positions
+    Fast_plot = True
     keys = list(CS.keys())
     label_indices, best_order = multi_pass_refinement(
-        CS, keys, max_passes=500,
+        CS, keys, Fast_plot, max_passes=500,
         n_steps=200,
         base_lr=0.5,
         curvature_strength=10.0,
         curvature_dir_strength=2.5,
-        repulsion_a=10.0
+        repulsion_a=22.0
     )
 
     # Plot labels
