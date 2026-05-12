@@ -6,6 +6,54 @@ from tqdm import tqdm
 # ==========================================================
 # ------------------ Helper functions ---------------------
 # ==========================================================
+def active_keys(CS, dim_to_plot, min_segment_points=5):
+    """
+    Determine which contour labels are active, i.e.
+    have a valid contour segment inside the plot domain.
+    Parameters
+    ----------
+    CS : dict
+        Dictionary of matplotlib contour sets.
+    dim_to_plot : list
+        List of contour keys to test.
+    min_segment_points : int, optional
+        Minimum number of points required for a contour
+        segment to be considered valid.
+
+    Returns
+    -------
+    active_keys : List of valid contour keys.
+    inactive_keys : List of invalid contour keys.
+    """
+    active_keys = []
+    inactive_keys = []
+    for k in dim_to_plot:
+        # No contour level found
+        if len(CS[k].allsegs[0]) == 0:
+            continue
+        
+        # Keep sufficiently large segments only
+        valid_segments = [seg for seg in CS[k].allsegs[0] if len(seg) >= min_segment_points]
+
+        if len(valid_segments) == 0:
+            continue
+        
+        # Reject degenerate segments (remove point like contours or other artefacts)
+        valid = False
+
+        for seg in valid_segments:
+            ds = np.linalg.norm(np.diff(seg, axis=0),axis=1)
+            total_length = np.sum(ds)
+            if total_length > 0:
+                valid = True
+                break
+        if valid:
+            active_keys.append(k)
+        else:
+            inactive_keys.append(k)            
+
+    return active_keys,inactive_keys
+
 def initialize_greedy_positions(CS, dim_to_plot, restart_index=0):
     """
     Greedy initialization of label positions along contours.
@@ -498,9 +546,7 @@ def multi_pass_refinement(CS, dim_to_plot,Fast_plot, max_passes=1000, dim=None, 
             label_indices = compute_label_indices(CS, order, dim=dim, fig=fig, s_pos_init=s_pos_init, **kwargs)
         else:
             label_indices = compute_label_indices(CS, order, dim=dim, fig=fig, s_pos_init=s_pos_init,
-                                      n_steps=1, base_lr=0.05,
-                                      curvature_strength=1.6, curvature_dir_strength=0.8,
-                                      repulsion_a=5.0)
+                                      n_steps=1,)
         # Evaluate the cost based on repulsion and curvature
         cost = 0.0
         positions = {}
