@@ -3,7 +3,7 @@ import inspect
 from dataclasses import dataclass
 from typing import Callable, Tuple
 
-from .microphysics import alpha_H, diffusion_coefficient, sigma_pp
+from .microphysics import alpha_H, diffusion_coefficient, sigma_pp, Coulomb_log
 from . import constants as cst
 from . import cooling_utils as cool
 
@@ -100,7 +100,7 @@ def t_adv(cs, L_c, Mach, cfg):
 # Thermal conduction timescales
 # ========================================================================================
 @register_timescale("t_cond", phases=("cold","mix",))
-def t_cond(rho, T, L_c, Chi, m0, cfg, phase_name):
+def t_cond(rho,nH,n, T, L_c, Chi, m0, cfg, phase_name):
     """
     Conduction times [cgs]
     inputs:
@@ -112,20 +112,33 @@ def t_cond(rho, T, L_c, Chi, m0, cfg, phase_name):
         - cfg.Phase_ion_frac: ionisation fraction          
     outputs:
         - conduction time for the phase gas 
-    """
+    """    
     t_L = np.zeros_like(rho)
-    kappa_0 = 0.96 * (cst.kb_cgs**(7/2)) / (np.sqrt(cst.me_cgs)*37 *(cst.e_cgs**4))
-    kappa_0 = cst.s_spitzer_cgs
+    
     if phase_name == "cold": 
         rho_mix = rho / np.sqrt(Chi)
         T_mix = T * np.sqrt(Chi)
-        #Tcond = 0.5*(T*Chi+T*Chi)
-        conductivity = kappa_0*(cst.gamma_cgs-1)*(T_mix**2.5)*m0 / (rho_mix*cst.kb_cgs) * cfg.get('eps_cond')
-        t_L = L_c**2 / conductivity
-    elif phase_name == "mix":
-        conductivity = kappa_0*(cst.gamma_cgs-1)*(T**2.5)*m0 / (rho*cst.kb_cgs) * cfg.get('eps_cond')
-        t_L =  (L_c*0.1)**2 / conductivity
-    return t_L#* cfg.Phase_ion_frac[phase_name]
+        nH_mix = nH/ np.sqrt(Chi)
+        L_scale = L_c.copy()
+    elif phase_name == "mix":        
+        rho_mix = rho.copy()
+        T_mix = T.copy()
+        nH_mix = nH.copy()
+        L_scale = 0.1*L_c    
+    nHe_mix = (1-cfg.X)*nH_mix/4/cfg.X
+    m0_mix = rho_mix / (2.*nH_mix+3.*nHe_mix)
+    n_mix = rho_mix / m0_mix
+    lnLC = Coulomb_log(T_mix,n_mix)
+    ratio = (1-cfg.X)/4/cfg.X
+    
+    # assumes mixing layer fully ionised
+    Z= (1+2*ratio)/(1+ratio)
+    
+    kappa_0 = 3.16*3/4 * (cst.kb_cgs**(7/2)) / (Z*np.sqrt(2*np.pi*cst.me_cgs)*lnLC *(cst.e_cgs**4))
+    conductivity = kappa_0*(cst.gamma_cgs-1)*(T_mix**2.5)*m0 / (rho_mix*cst.kb_cgs) * cfg.get('eps_cond')
+    t_L =  (L_scale**2) / conductivity
+    
+    return t_L
 
 # ========================================================================================
 # Non-ideal MHD timescales 
@@ -145,7 +158,7 @@ def t_alfven(L_c,B,rho):
     return L_c / va
 
 @register_timescale("t_amb", phases=("cold","mix","hot"))
-def t_amb(B,rho,L_c):
+def t_amb(B,rho,nH,L_c,cfg):
     """
     Ambipolar time in the phase [cgs]
     inputs:
@@ -157,14 +170,17 @@ def t_amb(B,rho,L_c):
     """    
     dumb_factor = 1e15 # needed to avoid values below machine accuracy
     sig_i = 1.3*(1e-9)
-    gam_i = sig_i / (2.*cst.mp_cgs)
+    nHe = (1-cfg.X)*nH/4/cfg.X
+    m_all = cst.mp_cgs*nH + cst.mp_cgs*4*nHe
+    gam_i = sig_i / m_all
     eta_A = B*B/cst.mu0_cgs / (rho*dumb_factor*rho)/gam_i
     return np.square(L_c) / dumb_factor / eta_A
 
 @register_timescale("t_visMHD", phases=("cold","mix","hot"))
-def t_visMHD(T,rho,nH,L_c,m0,cfg,phase_name):
+def t_visMHD(n,T,rho,nH,L_c,m0,Chi,cfg,phase_name):
     """
-    MHD fluid viscous time in the phase [cgs] from Hopkins et al. (2020)
+    ref: Hopkins P. F., MNRAS, 492, 3465, 2020. doi:10.1093/mnras/stz3321.
+    MHD fluid viscous time in the phase [cgs]
     inputs:
         - T: phase temperature
         - rho : phase gas density
@@ -176,14 +192,23 @@ def t_visMHD(T,rho,nH,L_c,m0,cfg,phase_name):
         - cfg.Phase_ion_frac: ionisation fraction    
     outputs:
         - MHD fluid viscous time in the phase 
-    """        
-    nHe = (1-cfg.X)*nH/4/cfg.X
+    """
     dumb_factor = 1e10 # needed to avoid values below machine accuracy for intermediate calculation
-    nu = (0.406*np.sqrt(m0)*np.power(cst.kb_cgs*T,5/2)
-      /( np.power((nH+2*nHe)/(nH+nHe)*cst.e_cgs,4)*37) )
-    eta_MHD = nu / dumb_factor / rho * cfg.get('eps_cond') * cfg.Phase_ion_frac[phase_name]
-    return np.square(L_c) / dumb_factor / eta_MHD
-
+    
+    lnLC = Coulomb_log(T,n)
+    nHe = (1-cfg.X)*nH/4/cfg.X
+    ni = nH + nHe
+    ne = np.clip(n-ni,0.,n)
+    
+    mi = cst.mp_cgs*(nH+4.*nHe)/ni
+    lnLC = Coulomb_log(T,n)
+    
+    Z= ne/ni
+    
+    nu_0 = 2.88*(cst.kb_cgs**(5/2)) * np.sqrt(mi) / (np.sqrt(np.pi)*lnLC *((Z*cst.e_cgs)**4))
+    nu_kin = nu_0 / rho*(T**2.5) / dumb_factor * cfg.get('eps_cond')
+    
+    return np.square(L_c) / dumb_factor / nu_kin
 
 # ========================================================================================
 # Radiation transport dimensionless numbers
