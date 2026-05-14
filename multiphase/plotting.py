@@ -23,8 +23,29 @@ def d_curvature(seg,idx,k,i_dir):
     # 4th order finited centred difference scheme
     d_HO = -seg[idx+2*k,i_dir] + 8*seg[idx+k,i_dir] -8*seg[idx-k,i_dir] + seg[idx-2*k,i_dir]
     return d_HO / (12*k)
+        
+def check_valid_clabel(segments,xmin, xmax, ymin, ymax, margin=0.15):
+    """
+    Find a point on contour segments safely away from plot boundaries.
+    """
+    x_margin = margin * (xmax - xmin)
+    y_margin = margin * (ymax - ymin)
 
+    for seg in segments:
+        mask = (
+            (seg[:,0] > xmin + x_margin) &
+            (seg[:,0] < xmax - x_margin) &
+            (seg[:,1] > ymin + y_margin) &
+            (seg[:,1] < ymax - y_margin)
+        )
 
+        valid = seg[mask]
+
+        if len(valid) > 0:
+            return True
+
+    return False
+        
 def _plot_structure_contours(ax, L_c, x, y):
     L_pc = L_c / cst.kpc_cgs * 1000
     Z_struct = np.log10(L_pc)
@@ -34,14 +55,35 @@ def _plot_structure_contours(ax, L_c, x, y):
                     levels=levels,
                     colors='gray',
                     linestyles='dotted')
-    ax.clabel(CS, fontsize=7, fmt=fmt)
+    
+    # Ensure that the labels are in the plot:
+    ymin, ymax = np.min(y), np.max(y)
+    xmin, xmax = np.min(x), np.max(x)
+    manual_location = []
+    
+    for level_idx, level in enumerate(levels):
+        segments = CS.allsegs[level_idx]
+        valid = check_valid_clabel(segments,xmin, xmax, ymin, ymax, margin=0.1)
+        if valid:
+            if len(segments) == 0:
+                continue
+            seg = max(segments, key=lambda s: s.shape[0])
+            idx = len(seg) // 3      
+            manual_location.append(tuple(seg[idx]))
+    ax.clabel(CS,inline=True,inline_spacing=3,fontsize=7,fmt=fmt,
+      colors='gray',manual=manual_location)
+    return
     
 
 def plot_map(grid, L_c, dim, cfg,  *, plot_structure=True):
     dim_to_plot = cfg.dim_to_plot
     
-    x = np.log10(grid[cfg.get('x')])
-    y = np.log10(grid[cfg.get('y')])
+    x = grid[cfg.get('x')]
+    y = grid[cfg.get('y')]
+    if cfg.params[cfg.get('x')].plot_fac: x = x/cfg.params[cfg.get('x')].plot_fac
+    if cfg.params[cfg.get('y')].plot_fac: y = y/cfg.params[cfg.get('y')].plot_fac
+    x = np.log10(x)
+    y = np.log10(y)
 
     fig, ax = plt.subplots(figsize=(4., 3.))
     fig.subplots_adjust(bottom=0.2, top=0.85, left=0.2, right=0.9)
@@ -49,7 +91,7 @@ def plot_map(grid, L_c, dim, cfg,  *, plot_structure=True):
     # ---------------------------------------------------
     # STRUCTURE CONTOURS
     # ---------------------------------------------------
-    if plot_structure and L_c is not None:
+    if plot_structure and L_c is not None and (cfg.get('x')!='L_c' and cfg.get('y')!='L_c'):
         _plot_structure_contours(ax, L_c, x, y)        
 
     # ---------------------------------------------------
@@ -79,11 +121,14 @@ def plot_map(grid, L_c, dim, cfg,  *, plot_structure=True):
             colors=color,
             linewidths=1.2,
             linestyles=dim_meta.lstyle,
-        )       
-
+        )
+        
+    # Identify valid contours, e.g. contours within the plot bounds
+    active_keys,inactive_keys = u_plt.active_keys(CS, dim_to_plot, min_segment_points=5)
+    
     # Compute optimal label positions
     label_indices, best_order = u_plt.multi_pass_refinement(
-        CS, dim_to_plot, cfg.Fast_plot,
+        CS, active_keys, cfg.Fast_plot,
         max_passes=500,dim=dim,fig=fig, n_steps=200,base_lr=0.5, 
         curvature_strength=10.0,curvature_dir_strength=2.5,repulsion_a=10.0)
 
