@@ -30,6 +30,9 @@ def L_mfp(nH,T, Chi,X=0.76):
     P = n * cst.kb_cgs* T
     return cst.kb_cgs*T*Chi / (np.sqrt(2)*np.pi*(cst.d_bohr_cgs**2) * P)
 
+def L_cool(tcool,cs_h):
+    return tcool*cs_h
+
 """Pi = 2*1e5
 n = 1e7
 T = 10/cst.kb_cgs

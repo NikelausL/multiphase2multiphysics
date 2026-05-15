@@ -55,9 +55,14 @@ class MultiphaseModel:
                 cold.rho,
                 cold.cs
             )
-            L_c = Lj / self.cfg.get("NL")
-        else:
-            L_c = grid["L_c"]
+            grid["L_c"] = Lj / self.cfg.get("NL")
+        L_c = grid["L_c"]
+
+        # -------------------------------------------------
+        # Timescales
+        # -------------------------------------------------
+        times_cales = compute_all_timescales(phases, L_c, Chi,Mach, self.cfg)
+        
 
         # -------------------------------------------------
         # Mean free path and Knudsen number
@@ -69,13 +74,13 @@ class MultiphaseModel:
             X=self.cfg.X
         )
 
-        Kn = L_mfp / L_c * 100
-
-        # -------------------------------------------------
-        # Timescales
-        # -------------------------------------------------
-        times_cales = compute_all_timescales(phases, L_c, Chi,Mach, self.cfg)
+        Kn = L_mfp / L_c * 10
+        
+        hot = phases["hot"]
+        Cool = L_c / structure.L_cool(times_cales["tcool_mix"],hot.cs)
+        
         times_cales["Kn"] = Kn
+        times_cales["Cool"] = Cool
 
         # -------------------------------------------------
         # Dimensionless numbers
