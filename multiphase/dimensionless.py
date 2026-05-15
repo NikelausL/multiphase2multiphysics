@@ -40,7 +40,7 @@ def _register_defaults():
             label=r"$\rm Pe$",
             color="#3B1F2B",
             lim=1,
-            contour_dir=-1,
+            contour_dir=1,
             keyword="Advection$>$Conduction",
             lstyle = '-',
             formula=lambda ts: ts["t_cond_cold"] / ts["t_sh_hot"]
@@ -95,10 +95,10 @@ def _register_defaults():
             label=r"$\rm \eta$",
             color="#e6ab02",
             lim=1,
-            contour_dir=1,
+            contour_dir=-1,
             keyword="rocket effect",
             lstyle = '-',
-            formula=lambda ts: ts["eta0_cold"]
+            formula=lambda ts: ts["eta_cold"]
         ),
 
         DimensionlessNumber(
@@ -106,7 +106,7 @@ def _register_defaults():
             label=r"$\rm \Delta^2 \eta$",
             color="#ff7f00",
             lim=1,
-            contour_dir=1,
+            contour_dir=-1,
             keyword="radiation-shielded",
             lstyle = '-',
             formula=lambda ts: ts["eta_i_cold"]
@@ -124,32 +124,77 @@ def _register_defaults():
         ),
 
         DimensionlessNumber(
-            name="Re_MHD",
-            label=r"$\rm Re_{MHD}$",
+            name="Re_MHD_hot",
+            label=r"$\rm Re_{MHD,hot}$",
             color="#053225",
-            lim=100,
+            lim=1000,
             contour_dir=-1,
-            keyword="Turbulent",
+            keyword="Turbulent hot gas",
             lstyle = '-',
             formula=lambda ts: ts["t_visMHD_hot"] / ts["t_adv_hot"]
         ),
+        
+        DimensionlessNumber(
+            name="Re_MHD_hot_1",
+            label=r"$\rm Re_{MHD,hot}$",
+            color="#3D2645",
+            lim=1,
+            contour_dir=1,
+            keyword="Viscous flow",
+            lstyle = '-',
+            formula=lambda ts: ts["t_visMHD_hot"] / ts["t_adv_hot"]
+        ),
+        
 
         DimensionlessNumber(
-            name="Re_A",
+            name="Re_MHD_mix",
+            label=r"$\rm Re_{MHD,mix}$",
+            color="#053225",
+            lim=1000,
+            contour_dir=-1,
+            keyword="Turbulent layer",
+            lstyle = '-',
+            formula=lambda ts: ts["t_visMHD_mix"] / ts["t_adv_hot"]
+        ),
+
+        DimensionlessNumber(
+            name="Re_MHD_cold",
+            label=r"$\rm Re_{MHD,cold}$",
+            color="#053225",
+            lim=1000,
+            contour_dir=-1,
+            keyword="Turbulent cold gas",
+            lstyle = '-',
+            formula=lambda ts: ts["t_visMHD_cold"] / ts["t_adv_hot"]
+        ),
+
+        DimensionlessNumber(
+            name="Re_A_cold",
             label=r"$\rm Re_{A}$",
             color="#053225",
-            lim=100,
-            contour_dir=-1,
+            lim=1e7,
+            contour_dir=1,
             keyword="B-field diffusion",
             lstyle = '-',
             formula=lambda ts: ts["t_amb_cold"] / ts["t_adv_hot"]
         ),
 
         DimensionlessNumber(
+            name="Re_A_mix",
+            label=r"$\rm Re_{A}$",
+            color="#053225",
+            lim=1e3,
+            contour_dir=1,
+            keyword="B-field diffusion",
+            lstyle = '-',
+            formula=lambda ts: ts["t_amb_mix"] / ts["t_adv_hot"]
+        ),
+
+        DimensionlessNumber(
             name="Kn",
             label=r"$\rm Kn$",
             color="#A23B72",
-            lim=1,
+            lim=0.1,
             contour_dir=-1,
             keyword="Rarefied gas",
             lstyle = '-',
