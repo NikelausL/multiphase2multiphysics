@@ -67,17 +67,16 @@ class MultiphaseModel:
         # -------------------------------------------------
         # Mean free path and Knudsen number
         # -------------------------------------------------
-        L_mfp = structure.L_mfp(
-            cold.nH,
-            cold.T,
-            Chi,
+        hot = phases["hot"]
+        L_mfpi = structure.L_mfpi(
+            hot.nH,
+            hot.T,
             X=self.cfg.X
         )
 
-        Kn = L_mfp / L_c * 10
+        Kn = L_mfpi / L_c * 10
         
-        hot = phases["hot"]
-        Cool = L_c / structure.L_cool(times_cales["tcool_mix"],hot.cs)
+        Cool = L_c / structure.L_cool(times_cales["t_cool_mix"],hot.cs)
         
         times_cales["Kn"] = Kn
         times_cales["Cool"] = Cool
