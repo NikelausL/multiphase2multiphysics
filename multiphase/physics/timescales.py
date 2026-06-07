@@ -279,7 +279,7 @@ def t_cool(n, nH, T, m0):
 
     for i in range(NT):
         lT = lTmix[:,i]
-        Lnet_mix[:, i] = cool.interpolate_Lnet(lT, lnH_mix[:,i], Z="cgm")
+        Lnet_mix[:, i] = cool.interpolate_Lnet(lT, lnH_mix[:,i])
         Lnet_mix[:, i] = -Lnet_mix[:, i] * n[:,i]**2 #/ (nH[:,i]**2)
 
     e_0 = T * n * cst.kb_cgs / (cst.gamma_cgs - 1.)
