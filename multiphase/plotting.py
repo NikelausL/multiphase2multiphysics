@@ -68,14 +68,14 @@ def _plot_structure_contours(ax, L_c, x, y):
             if len(segments) == 0:
                 continue
             seg = max(segments, key=lambda s: s.shape[0])
-            idx = len(seg) // 3      
+            idx = len(seg)*2 // 3      
             manual_location.append(tuple(seg[idx]))
     ax.clabel(CS,inline=True,inline_spacing=3,fontsize=7,fmt=fmt,
       colors='gray',manual=manual_location)
     return
     
 
-def plot_map(grid, L_c, dim, cfg,  *, plot_structure=True):
+def plot_map(grid, L_c, dim, cfg,  *, plot_structure=True, fig=None, figsize=(4., 3.),ax=None):
     dim_to_plot = cfg.dim_to_plot
     
     x = grid[cfg.get('x')]
@@ -85,8 +85,9 @@ def plot_map(grid, L_c, dim, cfg,  *, plot_structure=True):
     x = np.log10(x)
     y = np.log10(y)
 
-    fig, ax = plt.subplots(figsize=(4., 3.))
-    fig.subplots_adjust(bottom=0.2, top=0.85, left=0.2, right=0.9)
+    if fig is None:
+        fig, ax = plt.subplots(figsize=(4., 3.))
+        fig.subplots_adjust(bottom=0.2, top=0.85, left=0.2, right=0.9)
 
     # ---------------------------------------------------
     # STRUCTURE CONTOURS
@@ -244,7 +245,10 @@ def plot_map(grid, L_c, dim, cfg,  *, plot_structure=True):
     ax.set_ylabel(ylabel)
         
 
-    return fig, ax
+    if fig is not None:
+        return fig, ax
+    else:
+        return
 
 def plot_map0(grid, L_c, dim, cfg,  *, plot_structure=True):
     dim_to_plot = cfg.dim_to_plot
