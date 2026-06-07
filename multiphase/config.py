@@ -12,6 +12,7 @@ class Parameter:
     value: Any
     label: Optional[str] = None
     unit: Optional[str] = None
+    plot_fac: Optional[float] = None
     log: bool = True
     description: Optional[str] = None
 
@@ -31,7 +32,7 @@ class ModelConfig:
         "nH_c": Parameter("nH_c", 1.0, label=r"n_{\rm H,c}", unit="cm^{-3}"),
         "T_c":  Parameter("T_c", 1e4, label=r"T_{\rm c}", unit="K"),
         "Chi":  Parameter("Chi", 100.0, label=r"\chi"),
-        "L_c":  Parameter("L_c", 0.0, label=r"L_{\rm c}", unit="pc"),
+        "L_c":  Parameter("L_c", 0.0, label=r"L_{\rm c}", unit="kpc",),
         "NL":   Parameter("NL", 2, description="Lc = LJ / NL"),
         "Mach": Parameter("Mach", 1.0, label=r"\mathcal{M}"),
         "eps_cond": Parameter("eps_cond", 1.0),
