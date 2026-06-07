@@ -1,11 +1,15 @@
 import numpy as np
 from scipy.interpolate import RegularGridInterpolator
 from importlib.resources import files
+import h5py
 
 def load_cooling_table(filename):
     data_path = files("multiphase.cooling_dat") / filename
     return np.genfromtxt(data_path, delimiter=',')
 
+def load_cooling_h5(filename):
+    data_path = files("multiphase.cooling_dat") / filename
+    return h5py.File(data_path, "r")
 
 def load_coolrates_net(): 
     T_file = r"npCoolHeat_Cloudy_logT.dat"
@@ -29,7 +33,7 @@ def load_coolrates_net():
     L_net["Z"]["Lnet_vals"] = Lnets
     return L_net
 
-def interpolate_Lnet(T_vals, d_vals,Z="cgm"):
+def interpolate_Lnet_old(T_vals, d_vals,Z="cgm"):
     """
     Performs 2D interpolation on Lnet given T_map and d_map.
 
@@ -65,4 +69,50 @@ def interpolate_Lnet(T_vals, d_vals,Z="cgm"):
     lLnet_interp = np.sign(Lnet_interp)*np.power(10,linterpolator(points))
 
     return lLnet_interp
+
+# ========================================================================================
+# Interpolation of net cooling rates for a given arrays of T and d  
+# ========================================================================================
+def interpolate_Lnet(log_T_vals, log_d_vals, z=2, Z=0.1):
+    """
+    Performs 2D interpolation on Lnet given T_map and d_map.
+    Parameters:
+    - T_vals (1D array): Array of temperature values where interpolation is needed.
+    - d_vals (1D array): Array of density values where interpolation is needed.
+    Returns:
+    - Lnet_interp (1D array): Interpolated Lnet values at (T_vals, d_vals).
+    """
+    f = load_cooling_h5(r"cooling_heating_table.h5")
+    z_grid = f['z'][:]
+    log_Z_grid = f['Z'][:]
+    T_grid = f['T'][:]
+    log_T_grid = np.log10(T_grid)
+    log_nH_grid = f['nH'][:]
+    nH_grid = 10**log_nH_grid
+    
+    # Cooling and heating rates normalised by their nH^2
+    # with shape len(nH), len(Z), len(z), len(T)
+    L_cool_grid = f["cooling"][:, :, :, :] / (nH_grid[:,None,None,None]**2)
+    H_heat_grid = f["heating"][:, :, :, :]/ (nH_grid[:,None,None,None]**2)
+    
+    # Create interpolator functions
+    interpolator_cool = RegularGridInterpolator(
+        (log_nH_grid, log_Z_grid, z_grid, log_T_grid), L_cool_grid, bounds_error=False, fill_value=None)
+    interpolator_heat = RegularGridInterpolator(
+        (log_nH_grid, log_Z_grid, z_grid, log_T_grid), H_heat_grid, bounds_error=False, fill_value=None)
+    
+    # Prepare input points for interpolation
+    z_vals = np.ones(np.shape(log_T_vals))*z
+    log_Z_vals = np.ones(np.shape(log_T_vals))*np.log10(Z)
+    points = np.array([log_d_vals,log_Z_vals,z_vals,log_T_vals]).T  # Pair (log_d, logZ, z, T)
+    
+    # Perform interpolation
+    L_cool_interp = interpolator_cool(points)
+    
+    # Perform interpolation
+    L_heat_interp = interpolator_heat(points)
+    
+    L_net_interp = L_heat_interp-L_cool_interp
+    
+    return L_net_interp
 

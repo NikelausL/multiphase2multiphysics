@@ -8,39 +8,44 @@ from multiphase import ModelConfig, MultiphaseModel
 from multiphase.plotting import plot_map
 
 # ================================================================== #
-# =========              INITIALISE THE MAP                ========= #
+# =========              INITIAL PARAMETERS                ========= #
 # ================================================================== #
-kpc_cgs = 3.086*1e18 * 1000     # cm                    1 kilo parsec
-
-# Define the resolution of the map
+kpc_cgs = 3.086e18 * 1000  # cm
+# Resolution
 resolution = 500
-# Define the cold gas hydrogen number density range
-nH = np.logspace(-5.5, 2, resolution)
-# Set the cold gas temperature and the temperature ratio between hot and cold phase
-# One of them has to vary, and one of them should be fixed
-T  = 2.5e4 #np.logspace(3, 5, resolution)# 
-Chi = np.logspace(1, 5.1, resolution) # 1e2
+# Dimensionless numbers to plot (Reynolds, Damkholer, Field (mixing layer), Field)
+dim_to_plot = ["Re_MHD","Da","Fi_mix","Fi",]
 
-# Dimensionless number to plot
-#dim_to_plot = ["Da","Re_MHD","Kn","Fi","Fi_mix"]
-dim_to_plot = ["Da","Fi","Fi_mix","Re_MHD"]
+# ================================================================== #
+# =========                CONFIGURATION                 ========= #
+# ================================================================== #
+# initialise model configuration
+cfg = ModelConfig(dim_to_plot=dim_to_plot,resolution=resolution,)
 
-# Set additional parameters
-cfg = ModelConfig(resolution=resolution,
-                  Mach=1,
-                  NL=2,
-                  dim_to_plot=dim_to_plot,
-                  #eps_cond=1e-2,
-                  Lc=kpc_cgs,
-                  )
+# Set the multiphase parameters (only two should vary)
+# cold gas number density (nH_c)
+cfg.set("nH_c", np.logspace(-5.5, 2, 200))
+# cold gas temperature (T_c)
+cfg.set("T_c", 1.e4)
+# cold gas characteristic size (L_c)
+cfg.set("L_c", kpc_cgs)
+# density ratio between cold and hot gas (chi)
+cfg.set("Chi", np.logspace(1, 5.1, 200))
+# Mach number based on the hot phase sound speed
+cfg.set("Mach", 1.)
+
+# Optional axis control
+cfg.set("x", "nH_c")
+cfg.set("y", "Chi")
 
 # ================================================================== #
 # =========     USING THE PACKAGE AND CREATING THE MAP     ========= #
 # ================================================================== #
-model = MultiphaseModel(cfg, nH,T,Chi)
+
+model = MultiphaseModel(cfg)
 grid, L_c, dim = model.run()
 
 fig, ax = plot_map(grid, L_c, dim, cfg)
+
 imgname = '../figures/new_map'
-#fig.savefig(imgname+".pdf",bbox_inches='tight',dpi=600,format='pdf')  
 #fig.savefig(imgname+".pdf",bbox_inches='tight',dpi=600,format='pdf')  

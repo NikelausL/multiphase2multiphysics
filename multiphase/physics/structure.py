@@ -1,5 +1,6 @@
 import numpy as np
 from . import constants as cst
+from .microphysics import Coulomb_log
 #import constants as cst
 
 def L_jeans(rho, cs):
@@ -29,6 +30,29 @@ def L_mfp(nH,T, Chi,X=0.76):
     n = nH + nHe
     P = n * cst.kb_cgs* T
     return cst.kb_cgs*T*Chi / (np.sqrt(2)*np.pi*(cst.d_bohr_cgs**2) * P)
+
+def L_mfpe(nH,T,X=0.76):
+    nHe = (1 - X) * nH / 4 / X
+    ni = nH + nHe
+    ne = nH + 2.*nHe
+    n = ni + ne
+    lmbdCoul = Coulomb_log(T,n)
+    lmfpe = (3/(4*np.sqrt(np.pi)) * np.square(cst.kb_cgs*T)
+             / (lmbdCoul*(cst.e_cgs**4)*ne))
+    return lmfpe
+
+def L_mfpi(nH,T,X=0.76):
+    nHe = (1 - X) * nH / 4 / X
+    ni = nH + nHe
+    ne = nH + 2.*nHe
+    n = ni + ne
+    lmbdCoul = Coulomb_log(T,n)
+    lmfpi = ((3**1.5)/(4*np.sqrt(np.pi)) * np.square(cst.kb_cgs*T)
+             / (lmbdCoul*(cst.e_cgs**4)*ni))
+    return lmfpi
+
+def L_cool(tcool,cs_h):
+    return tcool*cs_h
 
 """Pi = 2*1e5
 n = 1e7

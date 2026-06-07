@@ -3,7 +3,7 @@ import inspect
 from dataclasses import dataclass
 from typing import Callable, Tuple
 
-from .microphysics import alpha_H, diffusion_coefficient, sigma_pp
+from .microphysics import alpha_H, diffusion_coefficient, sigma_pp, Coulomb_log
 from . import constants as cst
 from . import cooling_utils as cool
 
@@ -52,55 +52,55 @@ def t_sc(cs, L_c):
     return L_c / cs
 
 @register_timescale("t_KH", phases=("hot",))
-def t_KH(cs, L_c, cfg, *,k=10):
+def t_KH(cs, L_c, Mach, cfg, *,k=10):
     """
     Kelvin-Helmholtz time [cgs]
     inputs:
         - cs : sound speed in the phase gas
         - L_c: cold gas characteristic scale
         - k: fiducial wave number of the instability
-        - cfg.Mach: flow Mach number        
+        - Mach: flow Mach number        
     outputs:
         - Kelvin-Helmholtz time
     """
-    return L_c / (cfg.Mach * cs * k)
+    return L_c / (Mach * cs * k)
 
 @register_timescale("t_sh", phases=("hot",))
-def t_sh(cs, L_c, Chi, cfg):
+def t_sh(cs, L_c, Chi, Mach, cfg):
     """
     Shearing time [cgs]
     inputs:
         - cs_c : sound speed in the cold gas
         - L: cold gas characteristic scale
-        - cfg.Mach: flow Mach number        
+        - Mach: flow Mach number        
     outputs:
         - shearing time
     """
     
-    Mtot = cfg.Mach*np.sqrt(Chi)/(np.sqrt(Chi)+1)
+    Mtot = Mach*np.sqrt(Chi)/(np.sqrt(Chi)+1)
     alpha = 0.21*(0.8*np.exp(-3*Mtot)+0.2)    
-    return L_c/(cfg.Mach * cs)/alpha
+    return L_c/(Mach * cs)/alpha
 
 
 @register_timescale("t_adv", phases=("hot",))
-def t_adv(cs, L_c, cfg):
+def t_adv(cs, L_c, Mach, cfg):
     """
     Dynamical time [cgs]
     inputs:
         - cs_c : sound speed in the cold gas
         - L: cold gas characteristic scale
-        - cfg.Mach: flow Mach number        
+        - Mach: flow Mach number        
     outputs:
         - advection time
     """
     
-    return L_c / (cfg.Mach * cs)
+    return L_c / (Mach * cs)
 
 # ========================================================================================
 # Thermal conduction timescales
 # ========================================================================================
 @register_timescale("t_cond", phases=("cold","mix",))
-def t_cond(rho, T, L_c, Chi, m0, cfg, phase_name):
+def t_cond(rho,nH,n, T, L_c, Chi, m0, cfg, phase_name):
     """
     Conduction times [cgs]
     inputs:
@@ -108,24 +108,37 @@ def t_cond(rho, T, L_c, Chi, m0, cfg, phase_name):
         - T: phase gas temperature
         - L: cold gas characteristic scale
         - Chi: temperature ratio Chi
-        - cfg.eps_cond: efficiency factor of the Spitzer conductivity  
+        - cfg.get('eps_cond'): efficiency factor of the Spitzer conductivity  
         - cfg.Phase_ion_frac: ionisation fraction          
     outputs:
         - conduction time for the phase gas 
-    """
+    """    
     t_L = np.zeros_like(rho)
-    kappa_0 = 0.96 * (cst.kb_cgs**(7/2)) / (np.sqrt(cst.me_cgs)*37 *(cst.e_cgs**4))
-    kappa_0 = cst.s_spitzer_cgs
+    
     if phase_name == "cold": 
         rho_mix = rho / np.sqrt(Chi)
         T_mix = T * np.sqrt(Chi)
-        #Tcond = 0.5*(T*Chi+T*Chi)
-        conductivity = kappa_0*(cst.gamma_cgs-1)*(T_mix**2.5)*m0 / (rho_mix*cst.kb_cgs) * cfg.eps_cond
-        t_L = L_c**2 / conductivity
-    elif phase_name == "mix":
-        conductivity = kappa_0*(cst.gamma_cgs-1)*(T**2.5)*m0 / (rho*cst.kb_cgs) * cfg.eps_cond
-        t_L =  (L_c*0.1)**2 / conductivity
-    return t_L#* cfg.Phase_ion_frac[phase_name]
+        nH_mix = nH/ np.sqrt(Chi)
+        L_scale = L_c.copy()
+    elif phase_name == "mix":        
+        rho_mix = rho.copy()
+        T_mix = T.copy()
+        nH_mix = nH.copy()
+        L_scale = 0.1*L_c    
+    nHe_mix = (1-cfg.X)*nH_mix/4/cfg.X
+    m0_mix = rho_mix / (2.*nH_mix+3.*nHe_mix)
+    n_mix = rho_mix / m0_mix
+    lnLC = Coulomb_log(T_mix,n_mix)
+    ratio = (1-cfg.X)/4/cfg.X
+    
+    # assumes mixing layer fully ionised
+    Z= (1+2*ratio)/(1+ratio)
+    
+    kappa_0 = 3.16*3/4 * (cst.kb_cgs**(7/2)) / (Z*np.sqrt(2*np.pi*cst.me_cgs)*lnLC *(cst.e_cgs**4))
+    conductivity = kappa_0*(cst.gamma_cgs-1)*(T_mix**2.5)*m0 / (rho_mix*cst.kb_cgs) * cfg.get('eps_cond')
+    t_L =  (L_scale**2) / conductivity
+    
+    return t_L
 
 # ========================================================================================
 # Non-ideal MHD timescales 
@@ -145,7 +158,7 @@ def t_alfven(L_c,B,rho):
     return L_c / va
 
 @register_timescale("t_amb", phases=("cold","mix","hot"))
-def t_amb(B,rho,L_c):
+def t_amb(B,rho,nH,L_c,cfg):
     """
     Ambipolar time in the phase [cgs]
     inputs:
@@ -157,14 +170,17 @@ def t_amb(B,rho,L_c):
     """    
     dumb_factor = 1e15 # needed to avoid values below machine accuracy
     sig_i = 1.3*(1e-9)
-    gam_i = sig_i / (2.*cst.mp_cgs)
+    nHe = (1-cfg.X)*nH/4/cfg.X
+    m_all = cst.mp_cgs*nH + cst.mp_cgs*4*nHe
+    gam_i = sig_i / m_all
     eta_A = B*B/cst.mu0_cgs / (rho*dumb_factor*rho)/gam_i
     return np.square(L_c) / dumb_factor / eta_A
 
 @register_timescale("t_visMHD", phases=("cold","mix","hot"))
-def t_visMHD(T,rho,nH,L_c,m0,cfg,phase_name):
+def t_visMHD(n,T,rho,nH,L_c,m0,Chi,cfg,phase_name):
     """
-    MHD fluid viscous time in the phase [cgs] from Hopkins et al. (2020)
+    ref: Hopkins P. F., MNRAS, 492, 3465, 2020. doi:10.1093/mnras/stz3321.
+    MHD fluid viscous time in the phase [cgs]
     inputs:
         - T: phase temperature
         - rho : phase gas density
@@ -172,18 +188,27 @@ def t_visMHD(T,rho,nH,L_c,m0,cfg,phase_name):
         - L: cold gas characteristic scale 
         - m0: mean atomic mass
         - cfg.X: hydrogen mass fraction   
-        - cfg.eps: efficiency factor of the Spitzer conductivity 
+        - cfg.get('eps_cond'): efficiency factor of the Spitzer conductivity 
         - cfg.Phase_ion_frac: ionisation fraction    
     outputs:
         - MHD fluid viscous time in the phase 
-    """        
-    nHe = (1-cfg.X)*nH/4/cfg.X
+    """
     dumb_factor = 1e10 # needed to avoid values below machine accuracy for intermediate calculation
-    nu = (0.406*np.sqrt(m0)*np.power(cst.kb_cgs*T,5/2)
-      /( np.power((nH+2*nHe)/(nH+nHe)*cst.e_cgs,4)*37) )
-    eta_MHD = nu / dumb_factor / rho * cfg.eps_cond * cfg.Phase_ion_frac[phase_name]
-    return np.square(L_c) / dumb_factor / eta_MHD
-
+    
+    lnLC = Coulomb_log(T,n)
+    nHe = (1-cfg.X)*nH/4/cfg.X
+    ni = nH + nHe
+    ne = np.clip(n-ni,0.,n)
+    
+    mi = cst.mp_cgs*(nH+4.*nHe)/ni
+    lnLC = Coulomb_log(T,n)
+    
+    Z= ne/ni
+    
+    nu_0 = 2.88*(cst.kb_cgs**(5/2)) * np.sqrt(mi) / (np.sqrt(np.pi)*lnLC *((Z*cst.e_cgs)**4))
+    nu_kin = nu_0 / rho*(T**2.5) / dumb_factor * cfg.get('eps_cond')
+    
+    return np.square(L_c) / dumb_factor / nu_kin
 
 # ========================================================================================
 # Radiation transport dimensionless numbers
@@ -196,7 +221,7 @@ def eta(nH,T,cfg,L_c,type_rec='B'):
         - nH : cold gas hydrogen number density
         - T: cold gas temperature
         - L_c: cold gas characteristic scale 
-        - cfg.Fq: ionising photon flux [cm2 s^-1]
+        - cfg.get('Fq'): ionising photon flux [cm2 s^-1]
         - type_rec: recombination assumption (case A or B) 
     outputs:
         - eta
@@ -205,7 +230,7 @@ def eta(nH,T,cfg,L_c,type_rec='B'):
     alpha = alpha_H(Ti_,type_rec=type_rec)
     
     t_rec = 1./nH/alpha    
-    tI = 2*L_c *nH/cfg.Fq
+    tI = 2*L_c *nH/cfg.get('Fq')
     
     return tI / t_rec
 
@@ -217,7 +242,7 @@ def eta_i(nH,T,cfg,L_c,type_rec='B'):
         - nH : cold gas hydrogen number density
         - T: cold gas temperature
         - L_c: cold gas characteristic scale 
-        - cfg.Fq: ionising photon flux [cm2 s^-1]
+        - cfg.get('Fq'): ionising photon flux [cm2 s^-1]
         - type_rec: recombination assumption (case A or B) 
     outputs:
         - eta_i
@@ -229,7 +254,7 @@ def eta_i(nH,T,cfg,L_c,type_rec='B'):
     delta2 = np.square(Ti_ / T)
     delta2[delta2<1] = 1.
     
-    tI = 2*L_c *nH/cfg.Fq
+    tI = 2*L_c *nH/cfg.get('Fq')
     
     return tI / t_rec / delta2
 
@@ -254,7 +279,7 @@ def t_cool(n, nH, T, m0):
 
     for i in range(NT):
         lT = lTmix[:,i]
-        Lnet_mix[:, i] = cool.interpolate_Lnet(lT, lnH_mix[:,i], Z="cgm")
+        Lnet_mix[:, i] = cool.interpolate_Lnet(lT, lnH_mix[:,i])
         Lnet_mix[:, i] = -Lnet_mix[:, i] * n[:,i]**2 #/ (nH[:,i]**2)
 
     e_0 = T * n * cst.kb_cgs / (cst.gamma_cgs - 1.)
