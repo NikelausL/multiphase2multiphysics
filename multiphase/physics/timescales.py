@@ -301,8 +301,8 @@ def t_heat_pp(T, n, cfg):
         - nH: hydrogen number density [cm^-3]
         - T: gas temperature [K]
         - n: total gas number density [cm^-3]
-        - cfg.E_CR_eV: CR proton energy [eV]
-        - cfg.n_CR: CR number density [cm^-3]
+        - E_CR_eV: CR proton energy [eV]
+        - U_CR: CR energy density [eV cm^-3]
     outputs:
         - pp heating timescale [s]
     
@@ -310,7 +310,7 @@ def t_heat_pp(T, n, cfg):
         Q_had = f_heat * E_CR * n_CR / t_pp
         t_heat_pp = e_thermal / Q_had
     """
-    E_CR_cgs = cfg.E_CR_eV * cst.eV_cgs
+    E_CR_cgs = cfg.get('E_CR_eV') * cst.eV_cgs
     sig_pp = sigma_pp(E_CR_cgs)
     
     # Thermal energy density
@@ -325,7 +325,7 @@ def t_heat_pp(T, n, cfg):
     f_heat = 0.1998  # Value I obatin from careful microphysics treatement (as set-out in the paper)
     
     # Heating rate per unit volume
-    Q_had = f_heat * E_CR_cgs * cfg.n_CR * rate_pp
+    Q_had = f_heat * cfg.get('U_CR')* cst.eV_cgs * rate_pp
     
     t_heat = e_thermal / Q_had
     
@@ -349,7 +349,7 @@ def t_Dnp(L_c, B, cfg):
     Physics: t_diff = L^2 / D(E, B)
     Uses diffusion coefficient from microphysics.py
     """
-    E_CR_cgs = cfg.E_CR_eV * cst.eV_cgs
+    E_CR_cgs = cfg.get('E_CR_eV') * cst.eV_cgs
     
     # Get energy-dependent diffusion coefficient
     D_cr = diffusion_coefficient(B, E_CR_cgs)
@@ -374,8 +374,8 @@ def t_heat_stream(T, n, rho, L_c, B, cfg):
         - rho: gas mass density [g.cm^-3]
         - L_c: characteristic length scale [cm]
         - B: magnetic field strength [G]
-        - cfg.n_CR: CR number density [cm^-3]
-        - cfg.E_CR_eV: CR proton energy [eV]
+        - U_CR: CR energy density [eV cm^-3]
+        - E_CR_eV  CR proton energy [eV]
     outputs:
         - streaming heating timescale [s]
     
@@ -383,15 +383,13 @@ def t_heat_stream(T, n, rho, L_c, B, cfg):
         Q_stream = |v_A · ∇P_cr|
         P_CR ≈ (gamma_CR - 1) * U_CR
         ∇P_CR ~ P_CR / L_c
-    """
-    E_CR_cgs = cfg.E_CR_eV * cst.eV_cgs
-    
+    """    
     # Alfvén speed
     v_A = B / np.sqrt(cst.mu0_cgs * rho)
     
     # CR pressure (approximate)
     gamma_CR = 4.0 / 3.0  # relativistic CR adiabatic index
-    U_CR = cfg.n_CR * E_CR_cgs  # CR energy density
+    U_CR = cfg.get('U_CR') * cst.eV_cgs # CR energy density
     P_CR = (gamma_CR - 1.0) * U_CR
     
     # Thermal energy density
@@ -418,7 +416,7 @@ def t_heat_coul_p(n, ne, T, cfg):
         - T: gas temperature [K]
         - n: total number density [cm^-3]
         - cfg.E_CR_eV: CR proton energy [eV]
-        - cfg.n_CR: CR number density [cm^-3]
+        - U_CR: CR energy density [eV cm^-3]
     outputs:
         - Coulomb heating timescale [s]
     
@@ -426,10 +424,10 @@ def t_heat_coul_p(n, ne, T, cfg):
         Q_coul = n_CR * |dE/dt|_coul
         t_heat = e_thermal / Q_coul
     """
-    E_CR_cgs = cfg.E_CR_eV * cst.eV_cgs
+    E_CR_cgs = cfg.get('E_CR_eV') * cst.eV_cgs
         
     # Coulomb logarithm
-    ln_Lambda = 30.0 #Coulomb logarithm approximate value
+    ln_Lambda = Coulomb_log(T,n) #30.0 #Coulomb logarithm approximate value
     
     # Proton kinematics
     E_rest_p = cst.mp_cgs * cst.c_light_cgs**2
@@ -442,7 +440,7 @@ def t_heat_coul_p(n, ne, T, cfg):
     dE_dt = coeff * ne / v_p
         
     # Heating rate = CR density × energy loss rate
-    Q_coul = cfg.n_CR * dE_dt*1e4
+    Q_coul = cfg.get('U_CR')/cfg.get('E_CR_eV') * dE_dt*1e4
     
     # Thermal energy density
     e_thermal = n * cst.kb_cgs * T / (cst.gamma_cgs - 1.0)
@@ -454,7 +452,7 @@ def t_heat_coul_p(n, ne, T, cfg):
     
     
     """
-    E_CR_cgs = cfg.E_CR_eV * cst.eV_cgs
+    E_CR_cgs = cfg.get('E_CR_eV') * cst.eV_cgs
     
     ln_Lambda = 30.0 #Coulomb logarithm approximate value
     
@@ -610,13 +608,13 @@ def t_heat_coul_e(n, ne, T, cfg):
         - T: gas temperature [K]
         - n: total number density [cm^-3]
         - cfg.E_CR_eV: CR electron energy [eV]
-        - cfg.n_CR: CR number density [cm^-3]
+        - U_CR: CR energy density [eV cm^-3]
     outputs:
         - electron heating timescale [s]
     """
-    E_CR_cgs = cfg.E_CR_eV * cst.eV_cgs
+    E_CR_cgs = cfg.get('E_CR_eV') * cst.eV_cgs
     
-    ln_Lambda = 30.0 #Coulomb logarithm approximate value
+    ln_Lambda = Coulomb_log(T,n) #30.0 #Coulomb logarithm approximate value
     
     # Electron kinematics
     E_rest_e = cst.me_cgs * cst.c_light_cgs**2
@@ -628,7 +626,7 @@ def t_heat_coul_e(n, ne, T, cfg):
     dE_dt_coul = coeff_coul * ne * gamma_e / beta_e
     
     # Use same n_CR as proxy (user can adjust K_pe ratio in config)
-    n_CR_e = cfg.n_CR * cfg.K_pe #Electron to proton ratio to get number density of CR electrons
+    n_CR_e = cfg.get('U_CR')/cfg.get('E_CR_eV') *cfg.get('K_pe') #Electron to proton ratio to get number density of CR electrons
     
     Q_heat_e = n_CR_e * dE_dt_coul
     
