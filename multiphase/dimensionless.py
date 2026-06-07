@@ -125,7 +125,7 @@ def _register_defaults():
 
         DimensionlessNumber(
             name="Re_MHD_hot",
-            label=r"$\rm Re_{MHD,hot}$",
+            label=r"$\rm Re_{hot}$",
             color="#053225",
             lim=1000,
             contour_dir=-1,
@@ -136,7 +136,7 @@ def _register_defaults():
         
         DimensionlessNumber(
             name="Re_MHD_hot_1",
-            label=r"$\rm Re_{MHD,hot}$",
+            label=r"$\rm Re_{hot}$",
             color="#3D2645",
             lim=1,
             contour_dir=1,
@@ -148,7 +148,7 @@ def _register_defaults():
 
         DimensionlessNumber(
             name="Re_MHD_mix",
-            label=r"$\rm Re_{MHD,mix}$",
+            label=r"$\rm Re_{mix}$",
             color="#053225",
             lim=1000,
             contour_dir=-1,
@@ -159,7 +159,7 @@ def _register_defaults():
 
         DimensionlessNumber(
             name="Re_MHD_cold",
-            label=r"$\rm Re_{MHD,cold}$",
+            label=r"$\rm Re_{cold}$",
             color="#053225",
             lim=1000,
             contour_dir=-1,
@@ -199,6 +199,17 @@ def _register_defaults():
             keyword="Rarefied gas",
             lstyle = '-',
             formula=lambda ts: ts["Kn"]
+        ),
+        
+        DimensionlessNumber(
+            name="Cool",
+            label=r"$\rm Co$",
+            color="#A23B72",
+            lim=1,
+            contour_dir=-1,
+            keyword="Isobaric cooling",
+            lstyle = '-',
+            formula=lambda ts: ts["Cool"]
         ),
         
     ]
