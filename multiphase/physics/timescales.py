@@ -440,7 +440,7 @@ def t_heat_coul_p(n, ne, T, cfg):
     dE_dt = coeff * ne / v_p
         
     # Heating rate = CR density × energy loss rate
-    Q_coul = cfg.get('U_CR')/cfg.get('E_CR_eV') * dE_dt*1e4
+    Q_coul = cfg.get('U_CR')/cfg.get('E_CR_eV') * dE_dt
     
     # Thermal energy density
     e_thermal = n * cst.kb_cgs * T / (cst.gamma_cgs - 1.0)
@@ -448,33 +448,39 @@ def t_heat_coul_p(n, ne, T, cfg):
     # Heating timescale
     t_heat = e_thermal / Q_coul
     
+    # ================================
+    #  Check (Ellis version with CR dependent Coulomb log)
     
+    # Proton kinetic energy -> gamma, beta
+    E_erg = cfg.get('E_CR_eV') * cst.eV_cgs
+    gamma = 1.0 + (E_erg / (cst.mp_cgs * cst.c_light_cgs**2))    # dimensionless quantity
+        
+    beta2 = 1.0 - 1.0 / gamma**2
     
+    beta2_val = np.clip(beta2, 1e-8,1.0)          # dimensionless
+    beta = np.sqrt(beta2_val)
     
-    """
-    E_CR_cgs = cfg.get('E_CR_eV') * cst.eV_cgs
+    # Plasma frequency ω_pl = sqrt(4π e^2 ne / me)
+    omega_pl = np.sqrt(4.0 * np.pi * cst.e_cgs**2 * ne / cst.me_cgs)  # [1/s]
     
-    ln_Lambda = 30.0 #Coulomb logarithm approximate value
+    # Coulomb logarithm A_p
+    # numerator and denominator are energies -> ratio is dimensionless
+    num = 2.0 * gamma * cst.me_cgs * cst.c_light_cgs**2 * beta2_val
+    den = cst.h_cgs / 2. / np.pi * omega_pl
+    arg = (num / den)
+        
+    A_p = np.log(arg) - 0.5 * beta2_val
     
-    # Electron kinematics
-    E_rest_e = cst.me_cgs * cst.c_light_cgs**2
-    gamma_e = 1.0 + E_CR_cgs / E_rest_e
-    beta_e = np.sqrt(1.0 - 1.0 / gamma_e**2)
+    # b_coul,p = (3 σ_T n_e m_e c^3 / 2β) A_p [erg/s]
+    sigma_T = 6.6524*1e-25#1.97*1e-31
+    prefac = 3.0 * sigma_T * ne * cst.me_cgs * cst.c_light_cgs**3 / (2.0 * beta)
+    b_coul = (prefac * A_p)
     
-    # Coulomb losses (all goes to heating)
-    coeff_coul = 4.0 * np.pi * cst.e_cgs**4 * ln_Lambda / (cst.me_cgs * cst.c_light_cgs)
-    dE_dt_coul = coeff_coul * ne * gamma_e / beta_e
+    Q_heat_p = cfg.get('U_CR')/cfg.get('E_CR_eV') * b_coul #* 1e4
     
-    # Use same n_CR as proxy (user can adjust K_pe ratio in config)
-    n_CR_p = cfg.n_CR * 1 #Electron to proton ratio to get number density of CR electrons
-    
-    Q_heat_e = n_CR_p * dE_dt_coul
-    
-    # Thermal energy
-    e_thermal = n * cst.kb_cgs * T / (cst.gamma_cgs - 1.0)
-    
-    t_heat = e_thermal / Q_heat_e"""
-    
+    # Timescale t_coul = E / |dE/dt|
+    #t_heat = e_thermal / Q_heat_p
+        
     return t_heat
 """
 @register_timescale("t_heat_coul_p", phases=("cold", "mix"))
