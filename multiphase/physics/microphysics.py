@@ -28,6 +28,21 @@ def beta_H(T):
     return b
 
 # ========================================================================================
+# Plasma parameters
+# ========================================================================================
+def Coulomb_log(T,n):
+    """
+    Coulomb logarithm as defined 
+    Here assuming T=Te
+    """
+    Te_eV = T / cst.eV_cgs * cst.kb_cgs
+    
+    ln_Coulomb = 23.4 - 1.15*np.log(n) + 3.45*np.log(Te_eV)
+    icond = np.where(Te_eV>50.)[0]
+    ln_Coulomb[icond] = 25.3 - 1.15*np.log(n[icond]) + 2.3*np.log(Te_eV[icond])        
+    return ln_Coulomb
+
+# ========================================================================================
 # Cosmic-Rays physics
 # ========================================================================================
 def larmour_radius(B, E): #
