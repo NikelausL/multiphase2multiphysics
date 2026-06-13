@@ -147,4 +147,3 @@ class ModelConfig:
     @property
     def n_CR(self):
         return self.get("U_CR") / self.get("E_CR_eV")
->>>>>>> origin/main
