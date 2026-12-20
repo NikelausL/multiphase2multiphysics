@@ -1,0 +1,39 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software, please cite the article below, which describes
+  the physical framework implemented in the package.
+title: "astromultiphase: characteristic scales ruling astrophysical multiphase gas"
+type: software
+authors:
+  - family-names: Ledos
+    given-names: Nicolas
+    email: nicolas.ledos@unimore.it
+    affiliation: >-
+      Dipartimento di Fisica "G. Occhialini", Università degli Studi di
+      Milano-Bicocca, Italy
+version: 0.1.0
+date-released: 2026-12-01
+license: BSD-3-Clause
+repository-code: "https://github.com/NikelausL/multiphase2multiphysics"
+keywords:
+  - astrophysics
+  - multiphase gas
+  - circumgalactic medium
+  - radiative cooling
+  - thermal conduction
+  - viscosity
+  - dimensionless numbers
+preferred-citation:
+  type: article
+  title: >-
+    The critical scales ruling astrophysical multiphase gas: application to
+    the cosmic evolution of the circum-galactic medium
+  authors:
+    - family-names: Ledos
+      given-names: Nicolas
+    - family-names: Gronke
+      given-names: Max
+    - family-names: Gaspari
+      given-names: Massimo
+  journal: Publications of the Astronomical Society of Australia
+  status: submitted

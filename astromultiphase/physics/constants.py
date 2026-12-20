@@ -1,0 +1,25 @@
+c_light_cgs = 2.99792458*1e10   # cm.s^-1               Speed of light
+kb_cgs  = 1.38064852*1e-16      # cm^2 g s^-2 K-1       Boltzman const.
+N_A_cgs = 6.02214076*1e23       # mol^-1                Avogadro numb.
+M_H_cgs = 1.00784*1e3           # g mol^-1              Molar mass of Hydrogen
+gamma_cgs = 5/3                 # [-]                   Adiabatic index
+mu0_si = 1.256637*1e-6
+mu0_t=mu0_si*100000.0   # g.cm.s^-2.A^-2
+mu0_cgs = mu0_t*100.0   # cm.G^2.s^2.g^-1 (g.cm.s^-2.G^2.s^4.g^-2; 1 A^-2 = 100 G^2s^4g^-2 Magnetic permeability (in the void)
+s_spitzer_cgs = 1.84/ 5*1e-5    # erg.s^-1.K^-7/2.cm^-1 Spitzer heat conductivity coefficient
+mp_cgs = 1.6726e-24             # g                     Mass of a proton
+me_cgs = 9.1094e-28             # g                     Mass of an electron
+mn_cgs = 1.6749e-24             # g                     Mass of a neutron
+mpion_cgs= 2.5e-25              # g                     Mean mass of a pion
+e_cgs = 4.8032e-10              # cm^(3/2).g^(1/2).s^-1 Electron charge
+kpc_cgs = 3.086*1e18 * 1000     # cm                    1 kilo parsec
+yr_cgs = 3600*24*365            # s                     1 year
+Msol_cgs = 1.989e33             # g                     Solar mass
+Lsol_cgs = 3.839e33             # erg.s^-1              Solar luminosity
+au_cgs = 1.496e13               # cm                    Astronomical Unit
+G_cgs =   6.6743e-8              # cm^3 g^-1 s^-2        Newton's grav. constant
+sig_cgs = 5.6704e-5             # g.s^-3.K^-4           Stefan-Boltzmann constant
+h_cgs = 6.6261e-27              # cm^2 g s^-1           Planck constant
+eV_cgs = 1./(6.2415e11)         # erg                   1 eV in erg
+d_bohr_cgs = 1.1*1e-8           # cm                    H atom diameter based on Bohr model 
+eps0_cgs = 63315.723977429894#1/mu0_cgs/(c_light_cgs**2) # cgs             void permittivity

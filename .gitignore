@@ -1,0 +1,52 @@
+# ------------------------------------------------------------------
+# Public repository: only the package, the examples and the root
+# metadata files are tracked. Everything else at the top level
+# (tests_local/, paper/, figures/, CLAUDE.md, .claude/, ...) stays local.
+# ------------------------------------------------------------------
+/*
+!/astromultiphase/
+!/examples/
+!/tests/
+!/.github/
+!/.gitignore
+!/README.md
+!/LICENSE
+!/pyproject.toml
+!/CITATION.cff
+!/CHANGELOG.md
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+.ipynb_checkpoints/
+
+# Spyder
+.spyproject/
+
+# Figures / outputs / cached model runs
+*.png
+*.jpg
+*.pdf
+*.npz
+
+# Anaconda / environments
+*.conda
+*.env
+
+# Example / test file
+examples/test_pkg_multiphase.py
+
+# local / old versions
+/astromultiphase/physics/*_old.py
+
+# CLOUDY source outputs (kept locally, not distributed)
+/astromultiphase/cooling_dat/raw/
+/astromultiphase/cooling_dat/all_metals/
+
+# Packaging / build artifacts
+*.egg-info/
+build/
+dist/

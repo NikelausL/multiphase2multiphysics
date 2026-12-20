@@ -1,0 +1,75 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "astromultiphase"
+version = "0.1.0"
+description = "Characteristic time scales, length scales and dimensionless numbers ruling astrophysical multiphase gas, with regime maps."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Nicolas Ledos", email = "nicolas.ledos@unimore.it" },
+]
+keywords = [
+    "astrophysics",
+    "multiphase gas",
+    "circumgalactic medium",
+    "interstellar medium",
+    "intracluster medium",
+    "radiative cooling",
+    "thermal conduction",
+    "viscosity",
+    "plasma physics",
+    "dimensionless numbers",
+    "Damkohler number",
+    "Field length",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Astronomy",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent",
+    "Natural Language :: English",
+]
+# Lower bounds: oldest versions tested (Python 3.10).
+dependencies = [
+    "numpy>=1.23",
+    "scipy>=1.10",
+    "matplotlib>=3.6",
+    "h5py>=3.8",
+    "tqdm>=4.64",
+]
+
+[project.optional-dependencies]
+# pip install "astromultiphase[test]", then run: pytest
+test = ["pytest>=7"]
+# pip install "astromultiphase[figures]": in-line labels of the paper figure scripts
+figures = ["matplotlib-label-lines"]
+
+[project.urls]
+Homepage = "https://github.com/NikelausL/multiphase2multiphysics"
+Repository = "https://github.com/NikelausL/multiphase2multiphysics"
+Issues = "https://github.com/NikelausL/multiphase2multiphysics/issues"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["astromultiphase*"]
+
+[tool.setuptools.package-data]
+# Data files that must be installed with the package
+"astromultiphase" = ["presentation.mplstyle"]
+"astromultiphase.cooling_dat" = ["*.h5"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
